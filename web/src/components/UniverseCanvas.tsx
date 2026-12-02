@@ -47,8 +47,8 @@ function followBody(now: number) {
 
 function drawScene(context: CanvasRenderingContext2D, now: number) {
   followBody(now);
-  const scene: Scene = { context, buffer: live.buffer, camera: live.camera, view: live.view, now };
-  const { trailsEnabled, selectedId, scenarioId } = useUi.getState();
+  const { trailsEnabled, selectedId, scenarioId, colorByWorker } = useUi.getState();
+  const scene: Scene = { context, buffer: live.buffer, camera: live.camera, view: live.view, now, colorByWorker };
   clearCanvas(scene);
   if (trailsEnabled) drawTrails(scene, live.trails, selectedId);
   drawBodies(scene);

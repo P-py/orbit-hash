@@ -5,7 +5,9 @@ import { BodySearch } from './components/BodySearch.tsx';
 import { ClusterPanel } from './components/ClusterPanel.tsx';
 import { CameraControls } from './components/CameraControls.tsx';
 import { HelpDialog } from './components/HelpDialog.tsx';
+import { MetricsChart } from './components/MetricsChart.tsx';
 import { PanelSection } from './components/PanelSection.tsx';
+import { RingView } from './components/RingView.tsx';
 import { Toolbar } from './components/Toolbar.tsx';
 import { DisplayPanel } from './components/DisplayPanel.tsx';
 import { EventsFeed } from './components/EventsFeed.tsx';
@@ -107,10 +109,18 @@ export function App() {
       </AppShell.Main>
       <AppShell.Aside p="md">
         <Stack gap="md" h="100%">
-          <ScrollArea.Autosize mah="60%" type="auto" offsetScrollbars>
-            <PanelSection section="cluster" title="Cluster">
-              <ClusterPanel />
-            </PanelSection>
+          <ScrollArea.Autosize mah="65%" type="auto" offsetScrollbars>
+            <Stack gap="md">
+              <PanelSection section="metrics" title="Métricas">
+                <MetricsChart />
+              </PanelSection>
+              <PanelSection section="cluster" title="Cluster">
+                <Stack gap="xs">
+                  <RingView />
+                  <ClusterPanel />
+                </Stack>
+              </PanelSection>
+            </Stack>
           </ScrollArea.Autosize>
           <Divider />
           <div style={{ flex: 1, minHeight: 0 }}>

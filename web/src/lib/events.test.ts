@@ -16,10 +16,10 @@ describe('feed de eventos', () => {
     expect(describeEvent(event('universe.command-applied', { seq: 8, summary: 'x', accepted: false })).muted).toBe(true);
   });
 
-  it('deve mostrar as porcentagens do rebalanceamento', () => {
-    const line = describeEvent(event('cluster.rebalanced', { moved: 35, total: 100, movedIfModulo: 67 }));
+  it('deve mostrar as porcentagens do rebalanceamento e a causa', () => {
+    const line = describeEvent(event('cluster.rebalanced', { moved: 35, total: 100, movedIfModulo: 67, cause: 'saída de w1' }));
 
-    expect(line.text).toBe('rebalanceado: 35% dos corpos mudaram de dono (com módulo seriam 67%)');
+    expect(line.text).toBe('35% dos corpos mudaram de dono (com hash % N seriam 67%); saída de w1');
   });
 
   it.each([
@@ -37,9 +37,6 @@ describe('feed de eventos', () => {
     expect(describeEvent(event(key, data)).text).toBe(text);
   });
 
-  it('deve mostrar 0% quando o total é zero', () => {
-    expect(describeEvent(event('cluster.rebalanced', { moved: 0, total: 0, movedIfModulo: 0 })).text).toContain('0%');
-  });
 });
 
 describe('filtro do feed', () => {

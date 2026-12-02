@@ -1,0 +1,18 @@
+@keyframes flash {
+  0% { filter: drop-shadow(0 0 0 transparent); }
+  25% { filter: drop-shadow(0 0 10px #ffffff); }
+  100% { filter: drop-shadow(0 0 0 transparent); }
+}
+
+@keyframes fade {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.flash {
+  animation: flash 1.2s ease-out;
+}
+
+.text {
+  animation: fade 8s linear forwards;
+}

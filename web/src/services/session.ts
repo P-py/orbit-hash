@@ -1,10 +1,11 @@
 import { notifications } from '@mantine/notifications';
-import type { ClientMessage, ClusterView, ServerMessage, StateFrame } from '../contract/messages.ts';
+import type { ClientMessage, ClusterView, EventMessage, ServerMessage, StateFrame } from '../contract/messages.ts';
 import { getJson } from '../lib/api.ts';
 import { describeBody, unitsFor } from '../lib/body-info.ts';
 import { describeEvent } from '../lib/events.ts';
 import { acceptFrame } from '../lib/frames.ts';
 import { analyzeBody } from '../lib/orbit.ts';
+import { rebalanceText } from '../lib/ring.ts';
 import { sampleRate } from '../lib/sim-rate.ts';
 import { clearTrails, recordFrame } from '../lib/trails.ts';
 import { live, reframe } from '../state/live.ts';
@@ -68,6 +69,24 @@ function loadClusterView() {
     .catch(() => notify('Não foi possível carregar a visão do cluster', 'orange'));
 }
 
+function onClusterEvent(event: EventMessage) {
+  const ui = useUi.getState();
+  const now = performance.now();
+  const { data } = event;
+  switch (event.key) {
+    case 'cluster.worker-left':
+      ui.recordDeparture(String(data.workerId), String(data.reason ?? ''), now);
+      ui.markClusterEvent('left', now);
+      break;
+    case 'cluster.worker-joined':
+      ui.markClusterEvent('joined', now);
+      break;
+    case 'cluster.rebalanced':
+      ui.setRebalance(rebalanceText(data.moved, data.total, data.movedIfModulo), now);
+      break;
+  }
+}
+
 function onMessage(message: ServerMessage) {
   const ui = useUi.getState();
   switch (message.type) {
@@ -80,16 +99,14 @@ function onMessage(message: ServerMessage) {
       ui.setClusterView(message, performance.now());
       break;
     case 'metrics':
-      ui.setMetrics(message);
+      ui.setMetrics(message, performance.now());
       break;
     case 'state':
       onFrame(message);
       break;
     case 'event':
       ui.addEvent(message, describeEvent(message));
-      if (message.key === 'cluster.worker-left') {
-        ui.recordDeparture(String(message.data.workerId), String(message.data.reason ?? ''), performance.now());
-      }
+      onClusterEvent(message);
       if (message.key === 'universe.scenario-loaded') {
         ui.select(null);
         ui.setScenario(String(message.data.scenarioId));

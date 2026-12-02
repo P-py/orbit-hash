@@ -1,7 +1,7 @@
 import type { EventMessage } from '../contract/messages.ts';
 import { departureReason } from './cluster.ts';
+import { rebalanceText } from './ring.ts';
 
-const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
 
 /** Linha do feed de eventos. */
 export interface EventLine {
@@ -10,9 +10,6 @@ export interface EventLine {
   muted: boolean;
 }
 
-function share(part: unknown, total: unknown): string {
-  return typeof part === 'number' && typeof total === 'number' && total > 0 ? percent.format(part / total) : '0%';
-}
 
 /** Ícone e texto curto, em português, de um evento recebido do gateway. */
 export function describeEvent(event: EventMessage): EventLine {
@@ -26,13 +23,7 @@ export function describeEvent(event: EventMessage): EventLine {
     case 'cluster.worker-left':
       return { icon: '➖', text: `${s('workerId')} saiu (${departureReason(s('reason'))})`, muted: false };
     case 'cluster.rebalanced':
-      return {
-        icon: '⚖️',
-        text:
-          `rebalanceado: ${share(data.moved, data.total)} dos corpos mudaram de dono ` +
-          `(com módulo seriam ${share(data.movedIfModulo, data.total)})`,
-        muted: false,
-      };
+      return { icon: '⚖️', text: `${rebalanceText(data.moved, data.total, data.movedIfModulo)}; ${s('cause')}`, muted: false };
     case 'universe.scenario-loaded':
       return { icon: '🌌', text: `cenário ${s('scenarioId')} carregado (${s('bodyCount')} corpos)`, muted: false };
     case 'universe.restored':

@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ClusterView, EventMessage, MetricsMessage, RunState } from '../contract/messages.ts';
 import type { BodyDescription } from '../lib/body-info.ts';
 import { type ClusterState, applyView, emptyCluster, recordDeparture } from '../lib/cluster.ts';
+import { type MarkKind, type MetricsSeries, addMark, addSample, emptySeries } from '../lib/metrics.ts';
 import type { EventFilter, EventLine } from '../lib/events.ts';
 import type { ToolId } from '../lib/slingshot.ts';
 
@@ -44,6 +45,8 @@ export type AsideSection = 'cluster' | 'metrics';
  * @property followId corpo que a câmera acompanha; só o selecionado pode ser seguido.
  * @property card conteúdo do cartão do corpo selecionado, recalculado algumas vezes por segundo.
  * @property metrics métricas do último segundo, ou `null` antes da primeira.
+ * @property series ticks por segundo e eventos de cluster dos últimos 60 s, para o gráfico.
+ * @property lastRebalance texto do último rebalanceamento e o instante em que chegou.
  * @property sections seções abertas do painel direito.
  */
 export interface UiState {
@@ -53,6 +56,7 @@ export interface UiState {
   toolId: ToolId;
   slider: number;
   trailsEnabled: boolean;
+  colorByWorker: boolean;
   selectedId: string | null;
   followId: string | null;
   scenarioId: string | null;
@@ -66,12 +70,15 @@ export interface UiState {
   mineOnly: boolean;
   cluster: ClusterState;
   metrics: MetricsMessage | null;
+  series: MetricsSeries;
+  lastRebalance: { text: string; at: number } | null;
   sections: Record<AsideSection, boolean>;
   setConnection: (connection: ConnectionStatus, gatewayId?: string) => void;
   setNickname: (nickname: string) => void;
   setTool: (toolId: ToolId) => void;
   setSlider: (slider: number) => void;
   setTrailsEnabled: (enabled: boolean) => void;
+  setColorByWorker: (enabled: boolean) => void;
   select: (bodyId: string | null) => void;
   setFollow: (bodyId: string | null) => void;
   setScenario: (scenarioId: string) => void;
@@ -83,7 +90,9 @@ export interface UiState {
   setFeedFilter: (filter: EventFilter, mineOnly: boolean) => void;
   setClusterView: (view: ClusterView, now: number) => void;
   recordDeparture: (workerId: string, reason: string, now: number) => void;
-  setMetrics: (metrics: MetricsMessage) => void;
+  setMetrics: (metrics: MetricsMessage, now: number) => void;
+  markClusterEvent: (kind: MarkKind, now: number) => void;
+  setRebalance: (text: string, now: number) => void;
   toggleSection: (section: AsideSection) => void;
 }
 
@@ -95,6 +104,7 @@ const PERSISTED = [
   'toolId',
   'slider',
   'trailsEnabled',
+  'colorByWorker',
   'navbarOpen',
   'asideOpen',
   'feedFilter',
@@ -110,6 +120,7 @@ export const useUi = create<UiState>()(persist((set) => ({
   toolId: 'SELECT',
   slider: 0.5,
   trailsEnabled: true,
+  colorByWorker: true,
   selectedId: null,
   followId: null,
   scenarioId: null,
@@ -123,12 +134,15 @@ export const useUi = create<UiState>()(persist((set) => ({
   mineOnly: false,
   cluster: emptyCluster(),
   metrics: null,
+  series: emptySeries(),
+  lastRebalance: null,
   sections: { cluster: true, metrics: true },
   setConnection: (connection, gatewayId) => set((state) => ({ connection, gatewayId: gatewayId ?? state.gatewayId })),
   setNickname: (nickname) => set({ nickname }),
   setTool: (toolId) => set({ toolId }),
   setSlider: (slider) => set({ slider }),
   setTrailsEnabled: (trailsEnabled) => set({ trailsEnabled }),
+  setColorByWorker: (colorByWorker) => set({ colorByWorker }),
   select: (selectedId) =>
     set((state) => ({
       selectedId,
@@ -149,7 +163,9 @@ export const useUi = create<UiState>()(persist((set) => ({
   setClusterView: (view, now) => set((state) => ({ cluster: applyView(state.cluster, view, now) })),
   recordDeparture: (workerId, reason, now) =>
     set((state) => ({ cluster: recordDeparture(state.cluster, workerId, reason, now) })),
-  setMetrics: (metrics) => set({ metrics }),
+  setMetrics: (metrics, now) => set((state) => ({ metrics, series: addSample(state.series, now, metrics.ticksPerSecond) })),
+  markClusterEvent: (kind, now) => set((state) => ({ series: addMark(state.series, now, kind) })),
+  setRebalance: (text, now) => set({ lastRebalance: { text, at: now } }),
   toggleSection: (section) => set((state) => ({ sections: { ...state.sections, [section]: !state.sections[section] } })),
 }), {
   name: 'orbithash.ui',

@@ -1,3 +1,4 @@
+import type { StateFrame } from '../contract/messages.ts';
 import { type Camera, scaleBar, type Viewport, worldToScreen } from '../lib/camera.ts';
 import { formatNumber } from '../lib/format.ts';
 import { type FrameBuffer, interpolatedPosition } from '../lib/frames.ts';
@@ -22,6 +23,12 @@ export interface Scene {
   camera: Camera;
   view: Viewport;
   now: number;
+  colorByWorker: boolean;
+}
+
+/** Cor do corpo [i]: a do worker dono com "cor por worker" ligada, senão a do tipo. */
+function colorOf(scene: Scene, frame: StateFrame, i: number): string {
+  return bodyColor(frame.kinds[i], scene.colorByWorker ? frame.owner[i] : -1);
 }
 
 /** Pinta o fundo. */
@@ -40,7 +47,7 @@ export function drawBodies(scene: Scene): void {
     const [sx, sy] = worldToScreen(camera, view, x, y);
     const radius = screenRadius(frame, i, camera.scale);
     if (sx < -radius || sy < -radius || sx > view.width + radius || sy > view.height + radius) continue;
-    const color = bodyColor(frame.kinds[i], frame.owner[i]);
+    const color = colorOf(scene, frame, i);
     context.beginPath();
     context.arc(sx, sy, radius, 0, Math.PI * 2);
     if (kindName(frame.kinds[i]) === 'BLACK_HOLE') {
@@ -74,7 +81,7 @@ export function drawTrails(scene: Scene, trails: Trails, highlightId: string | n
   for (const [id, points] of trails.points) {
     const i = indexById.get(id);
     if (i === undefined || points.length < 4) continue;
-    const color = bodyColor(frame.kinds[i], frame.owner[i]);
+    const color = colorOf(scene, frame, i);
     const line = trailPolyline(points, interpolatedPosition(buffer, i, now), stride, project);
     if (id === highlightId) highlight = { line, color };
     for (let k = 1; k < line.length; k += 1) {
@@ -136,7 +143,7 @@ export function drawSelection(scene: Scene, analysis: BodyAnalysis | null): void
   const { context, buffer, camera, view, now } = scene;
   if (!analysis || !buffer.current) return;
   const { frame } = buffer.current;
-  const color = bodyColor(frame.kinds[analysis.index], frame.owner[analysis.index]);
+  const color = colorOf(scene, frame, analysis.index);
   if (analysis.elements) {
     const [cx, cy] = interpolatedPosition(buffer, analysis.primary, now);
     drawOrbit(scene, analysis.elements, cx, cy, color);
