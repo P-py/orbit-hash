@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  grpc:
+    client:
+      channel:
+        coordinator:
+          target: ${ORBITHASH_COORDINATOR_ADDRESS:localhost:9090}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:orbithash}
+    password: ${RABBITMQ_PASSWORD:orbithash}
+
+orbithash:
+  gateway:
+    # Também dá nome às filas exclusivas deste gateway no RabbitMQ.
+    id: ${ORBITHASH_GATEWAY_ID:gateway-local}
