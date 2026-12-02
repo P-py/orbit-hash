@@ -1,56 +1,63 @@
 package dev.orbithash.gateway.infrastructure.config
 
 import dev.orbithash.contracts.v1.UniverseControlGrpc
+import dev.orbithash.gateway.application.command.CommandPublisherPort
+import dev.orbithash.gateway.application.command.HandleClientMessageUseCase
+import dev.orbithash.gateway.infrastructure.amqp.AmqpCommandPublisher
+import dev.orbithash.gateway.infrastructure.amqp.DomainEventListener
+import dev.orbithash.gateway.infrastructure.amqp.EventJsonMapper
+import dev.orbithash.gateway.infrastructure.amqp.RabbitNames
 import dev.orbithash.gateway.infrastructure.amqp.StateFrameListener
 import dev.orbithash.gateway.infrastructure.grpc.CoordinatorClient
+import dev.orbithash.gateway.infrastructure.web.ClientMessageParser
 import dev.orbithash.gateway.infrastructure.web.GatewayWebSocketHandler
 import dev.orbithash.gateway.infrastructure.web.SessionHub
-import org.springframework.amqp.core.Binding
+import dev.orbithash.kernel.time.SystemTimeSource
 import org.springframework.amqp.core.BindingBuilder
 import org.springframework.amqp.core.Declarables
+import org.springframework.amqp.core.DirectExchange
 import org.springframework.amqp.core.FanoutExchange
 import org.springframework.amqp.core.Queue
+import org.springframework.amqp.core.TopicExchange
+import org.springframework.amqp.rabbit.core.RabbitTemplate
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.grpc.client.GrpcChannelFactory
-import org.springframework.web.socket.config.annotation.EnableWebSocket
-import org.springframework.web.socket.config.annotation.WebSocketConfigurer
-import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
-import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean
+import tools.jackson.databind.json.JsonMapper
 
-/** Montagem do gateway: fila de estado, WebSocket, REST e cliente gRPC do coordenador. */
+/** Montagem do gateway: filas e exchanges, comandos, eventos e cliente gRPC do coordenador. */
 @Configuration
-@EnableWebSocket
 @EnableConfigurationProperties(GatewayProperties::class)
 internal class GatewayConfig(
     private val properties: GatewayProperties,
-) : WebSocketConfigurer {
+) {
     /** Sessões WebSocket abertas. */
     @Bean
     fun sessionHub() = SessionHub()
 
     /** Tratamento das conexões em `/ws`. */
     @Bean
-    fun gatewayWebSocketHandler(hub: SessionHub) = GatewayWebSocketHandler(hub, properties.id)
+    fun gatewayWebSocketHandler(
+        hub: SessionHub,
+        messages: HandleClientMessageUseCase,
+        json: JsonMapper,
+    ) = GatewayWebSocketHandler(hub, properties.id, ClientMessageParser(json), messages, json)
 
-    override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
-        registry.addHandler(gatewayWebSocketHandler(sessionHub()), "/ws").setAllowedOriginPatterns("*")
-    }
-
-    /** Limita as mensagens recebidas dos navegadores a 4 KB (`docs/08` §4.6). */
+    /** Validação, limite de taxa e publicação dos comandos dos navegadores. */
     @Bean
-    fun webSocketContainer() =
-        ServletServerContainerFactoryBean().apply {
-            setMaxTextMessageBufferSize(MAX_INCOMING_MESSAGE_BYTES)
-            setMaxBinaryMessageBufferSize(MAX_INCOMING_MESSAGE_BYTES)
-        }
+    fun handleClientMessageUseCase(publisher: CommandPublisherPort) =
+        HandleClientMessageUseCase(properties.id, publisher, SystemTimeSource)
+
+    /** Saída dos comandos para a fila. */
+    @Bean
+    fun commandPublisher(template: RabbitTemplate): CommandPublisherPort = AmqpCommandPublisher(template)
 
     /** Fila exclusiva deste gateway: some quando ele desconecta e guarda só os 3 quadros mais recentes. */
     @Bean
     fun stateQueue(): Queue =
         Queue(
-            "$STATE_EXCHANGE.${properties.id}",
+            "${RabbitNames.STATE_EXCHANGE}.${properties.id}",
             false,
             true,
             true,
@@ -60,14 +67,55 @@ internal class GatewayConfig(
     /** Exchange de estado, fila deste gateway e a ligação entre eles. */
     @Bean
     fun stateTopology(stateQueue: Queue): Declarables {
-        val exchange = FanoutExchange(STATE_EXCHANGE, true, false)
-        val binding: Binding = BindingBuilder.bind(stateQueue).to(exchange)
-        return Declarables(exchange, stateQueue, binding)
+        val exchange = FanoutExchange(RabbitNames.STATE_EXCHANGE, true, false)
+        return Declarables(exchange, stateQueue, BindingBuilder.bind(stateQueue).to(exchange))
+    }
+
+    /** Fila exclusiva de eventos deste gateway, com os 500 mais recentes. */
+    @Bean
+    fun eventQueue(): Queue =
+        Queue(
+            "${RabbitNames.EVENTS_EXCHANGE}.${properties.id}",
+            false,
+            true,
+            true,
+            mapOf("x-max-length" to EVENT_QUEUE_MAX_LENGTH),
+        )
+
+    /** Exchange de eventos e a ligação `#` (todos os eventos) com a fila deste gateway. */
+    @Bean
+    fun eventTopology(eventQueue: Queue): Declarables {
+        val exchange = TopicExchange(RabbitNames.EVENTS_EXCHANGE, true, false)
+        return Declarables(exchange, eventQueue, BindingBuilder.bind(eventQueue).to(exchange).with("#"))
+    }
+
+    /** Exchange e fila de comandos, com a fila de mensagens mortas (ver [RabbitNames]). */
+    @Bean
+    fun commandTopology(): Declarables {
+        val commands = DirectExchange(RabbitNames.COMMANDS_EXCHANGE, true, false)
+        val queue = Queue(RabbitNames.COMMANDS_QUEUE, true, false, false, RabbitNames.COMMANDS_QUEUE_ARGUMENTS)
+        val deadLetters = FanoutExchange(RabbitNames.DEAD_LETTER_EXCHANGE, true, false)
+        val deadLetterQueue = Queue(RabbitNames.DEAD_LETTER_QUEUE, true)
+        return Declarables(
+            commands,
+            queue,
+            BindingBuilder.bind(queue).to(commands).with(RabbitNames.COMMAND_ROUTING_KEY),
+            deadLetters,
+            deadLetterQueue,
+            BindingBuilder.bind(deadLetterQueue).to(deadLetters),
+        )
     }
 
     /** Consumidor dos quadros de estado. */
     @Bean
     fun stateFrameListener(hub: SessionHub) = StateFrameListener(hub)
+
+    /** Consumidor dos eventos de domínio. */
+    @Bean
+    fun domainEventListener(
+        hub: SessionHub,
+        json: JsonMapper,
+    ) = DomainEventListener(hub, EventJsonMapper(json))
 
     /** Cliente gRPC de controle do coordenador. */
     @Bean
@@ -75,9 +123,8 @@ internal class GatewayConfig(
         CoordinatorClient(UniverseControlGrpc.newBlockingStub(channels.createChannel(COORDINATOR_CHANNEL)))
 
     private companion object {
-        const val STATE_EXCHANGE = "orbithash.state"
         const val STATE_QUEUE_MAX_LENGTH = 3
-        const val MAX_INCOMING_MESSAGE_BYTES = 4 * 1024
+        const val EVENT_QUEUE_MAX_LENGTH = 500
 
         /** Canal configurado em `spring.grpc.client.channel.coordinator`. */
         const val COORDINATOR_CHANNEL = "coordinator"

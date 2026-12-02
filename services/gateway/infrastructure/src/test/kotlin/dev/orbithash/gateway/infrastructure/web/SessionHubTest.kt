@@ -6,6 +6,7 @@ import io.mockk.verify
 import org.springframework.web.socket.CloseStatus
 import org.springframework.web.socket.TextMessage
 import org.springframework.web.socket.WebSocketSession
+import tools.jackson.databind.json.JsonMapper
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,7 +44,8 @@ class SessionHubTest {
     @Test
     fun `deve saudar o navegador e registrá-lo quando a conexão abre e removê-lo quando fecha`() {
         val sessao = sessao("s1")
-        val handler = GatewayWebSocketHandler(hub, "gateway-1")
+        val json = JsonMapper()
+        val handler = GatewayWebSocketHandler(hub, "gateway-1", ClientMessageParser(json), mockk(relaxed = true), json)
 
         handler.afterConnectionEstablished(sessao)
         val conectadas = hub.size()
