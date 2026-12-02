@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { frameOf, SOLAR_G, SUN } from '../test/frames.ts';
-import { describeBody, unitsFor } from './body-info.ts';
+import { describeBody, previewLabel, unitsFor } from './body-info.ts';
 import { analyzeBody } from './orbit.ts';
 
 describe('cartão do corpo', () => {
@@ -38,5 +38,19 @@ describe('cartão do corpo', () => {
     expect(semDominante.notes[0]).toContain('Nenhum corpo mais massivo');
     expect(semDominante.rows).toContainEqual({ label: 'Worker', text: 'nenhum' });
     expect(semOrbita.notes[0]).toContain('radial');
+  });
+});
+
+describe('rótulo da prévia', () => {
+  const units = unitsFor('sistema-solar');
+
+  it('deve descrever órbita, escape, queda e ausência de corpo dominante', () => {
+    const frame = frameOf([SUN, { id: 'earth', kind: 2, x: 1, y: 0, vy: Math.sqrt(SOLAR_G), m: 0 }]);
+    const orbita = analyzeBody(frame, 1).elements;
+
+    expect(previewLabel('sun', orbita, units)).toBe('em torno de sun · e = 0 · período 1 anos');
+    expect(previewLabel('sun', { ...orbita!, bound: false }, units)).toBe('escapa de sun');
+    expect(previewLabel('sun', null, units)).toBe('queda em sun');
+    expect(previewLabel(null, null, units)).toBe('sem corpo dominante');
   });
 });

@@ -1,6 +1,6 @@
 import { type Camera, type Viewport, worldToScreen } from '../lib/camera.ts';
 import { type FrameBuffer, interpolatedPosition } from '../lib/frames.ts';
-import { type BodyAnalysis, conicPoints, type OrbitalElements } from '../lib/orbit.ts';
+import { type BodyAnalysis, type BodyState, conicPoints, type OrbitalElements } from '../lib/orbit.ts';
 import { BACKGROUND, bodyColor, kindName, KIND_COLORS } from '../lib/palette.ts';
 import { screenRadius } from '../lib/picking.ts';
 import { MIN_DRAG_PX } from '../lib/slingshot.ts';
@@ -195,4 +195,39 @@ function drawArrow(context: CanvasRenderingContext2D, x0: number, y0: number, x1
   context.lineTo(x1 - head * Math.cos(angle + 0.4), y1 - head * Math.sin(angle + 0.4));
   context.closePath();
   context.fill();
+}
+
+/**
+ * Prévia do estilingue: a órbita que o corpo teria se fosse solto agora, tracejada na cor do tipo, e um
+ * rótulo junto da ponta da seta.
+ *
+ * @param elements órbita em torno do corpo `primary`; nula sem corpo dominante ou em queda radial.
+ */
+export function drawPreview(
+  scene: Scene,
+  probe: BodyState,
+  primary: number,
+  elements: OrbitalElements | null,
+  color: string,
+  label: string,
+  tip: [number, number],
+): void {
+  const { context, buffer, camera, view, now } = scene;
+  if (elements && buffer.current && primary >= 0) {
+    const [cx, cy] = interpolatedPosition(buffer, primary, now);
+    drawOrbit(scene, elements, cx, cy, color);
+  }
+  const [sx, sy] = worldToScreen(camera, view, probe.x, probe.y);
+  context.beginPath();
+  context.arc(sx, sy, 4, 0, Math.PI * 2);
+  context.fillStyle = color;
+  context.fill();
+  context.font = '12px system-ui, sans-serif';
+  const width = context.measureText(label).width;
+  const x = Math.min(view.width - width - 12, tip[0] + 12);
+  const y = Math.max(16, tip[1] - 10);
+  context.fillStyle = 'rgb(11 16 32 / 80%)';
+  context.fillRect(x - 4, y - 13, width + 8, 18);
+  context.fillStyle = ARROW_COLOR;
+  context.fillText(label, x, y);
 }

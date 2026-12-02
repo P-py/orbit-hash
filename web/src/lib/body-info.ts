@@ -1,6 +1,6 @@
 import type { StateFrame } from '../contract/messages.ts';
 import { formatNumber as n } from './format.ts';
-import { type BodyAnalysis, referenceBody } from './orbit.ts';
+import { type BodyAnalysis, type OrbitalElements, referenceBody } from './orbit.ts';
 import { bodyColor, KIND_LABELS, kindName } from './palette.ts';
 
 /**
@@ -84,4 +84,16 @@ export function describeBody(frame: StateFrame, analysis: BodyAnalysis, units: U
     rows,
     notes,
   };
+}
+
+/**
+ * Rótulo curto da prévia do estilingue: corpo dominante, excentricidade e período, ou escape.
+ *
+ * @param primaryId corpo dominante; `null` quando não há.
+ */
+export function previewLabel(primaryId: string | null, elements: OrbitalElements | null, units: Units): string {
+  if (primaryId === null) return 'sem corpo dominante';
+  if (!elements) return `queda em ${primaryId}`;
+  if (!elements.bound) return `escapa de ${primaryId}`;
+  return `em torno de ${primaryId} · e = ${n(elements.e)} · período ${n(elements.period)}${units.time}`;
 }

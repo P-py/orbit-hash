@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { frameOf, SOLAR_G, SUN, type TestBody } from '../test/frames.ts';
-import { analyzeBody, bodyState, conicPoints, dominantBody, orbitalElements, referenceBody } from './orbit.ts';
+import { analyzeBody, analyzeProbe, bodyState, conicPoints, dominantBody, orbitalElements, referenceBody } from './orbit.ts';
 
 const circular = Math.sqrt(SOLAR_G);
 
@@ -123,5 +123,21 @@ describe('dominantBody e referenceBody', () => {
 
     expect(analysis.primary).toBe(0);
     expect(analysis.elements?.period).toBeCloseTo(1, 4);
+  });
+});
+
+describe('analyzeProbe', () => {
+  it('deve prever a órbita circular de um corpo hipotético em volta do Sol', () => {
+    const frame = frameOf([SUN]);
+
+    const preview = analyzeProbe(frame, { x: 4, y: 0, vx: 0, vy: Math.sqrt(SOLAR_G / 4), m: 1e-6 });
+
+    expect(preview.primary).toBe(0);
+    expect(preview.elements?.e).toBeLessThan(1e-5);
+    expect(preview.elements?.period).toBeCloseTo(8, 4);
+  });
+
+  it('deve indicar ausência de corpo dominante quando o corpo hipotético é o mais pesado', () => {
+    expect(analyzeProbe(frameOf([SUN]), { x: 1, y: 0, vx: 0, vy: 0, m: 5 })).toEqual({ primary: -1, elements: null });
   });
 });

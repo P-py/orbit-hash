@@ -1,6 +1,9 @@
 import { Box, Text } from '@mantine/core';
 import { type PointerEvent, useEffect, useRef, type WheelEvent } from 'react';
-import { clearCanvas, drawBodies, drawGesture, drawSelection, drawTrails, type Scene } from '../canvas/draw.ts';
+import { clearCanvas, drawBodies, drawGesture, drawPreview, drawSelection, drawTrails, type Scene } from '../canvas/draw.ts';
+import { previewLabel, unitsFor } from '../lib/body-info.ts';
+import { analyzeProbe } from '../lib/orbit.ts';
+import { KIND_COLORS } from '../lib/palette.ts';
 import { pan, zoomAt } from '../lib/camera.ts';
 import { bodyAt } from '../lib/picking.ts';
 import { impulseCommand, spawnCommand, spawnProbe, TOOLS } from '../lib/slingshot.ts';
@@ -10,6 +13,19 @@ import { useUi } from '../state/ui.ts';
 
 const ZOOM_STEP = 1.15;
 
+function drawSlingshotPreview(scene: Scene) {
+  const gesture = live.gesture;
+  const current = live.buffer.current;
+  const { toolId, slider, scenarioId } = useUi.getState();
+  const tool = TOOLS[toolId];
+  if (!gesture || gesture.bodyId !== undefined || !current || !tool.kind || !tool.massRange) return;
+  const { frame } = current;
+  const probe = spawnProbe(frame, live.camera, live.view, tool.massRange, slider, gesture.start, gesture.end);
+  const { primary, elements } = analyzeProbe(frame, probe);
+  const label = previewLabel(primary < 0 ? null : frame.ids[primary], elements, unitsFor(scenarioId));
+  drawPreview(scene, probe, primary, elements, KIND_COLORS[tool.kind], label, gesture.end);
+}
+
 function drawScene(context: CanvasRenderingContext2D, now: number) {
   const scene: Scene = { context, buffer: live.buffer, camera: live.camera, view: live.view, now };
   const { trailsEnabled, selectedId } = useUi.getState();
@@ -17,6 +33,7 @@ function drawScene(context: CanvasRenderingContext2D, now: number) {
   if (trailsEnabled) drawTrails(scene, live.trails, selectedId);
   drawBodies(scene);
   drawSelection(scene, live.analysis);
+  drawSlingshotPreview(scene);
   drawGesture(scene, live.gesture);
 }
 

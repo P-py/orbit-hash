@@ -183,3 +183,13 @@ export function analyzeBody(frame: StateFrame, index: number): BodyAnalysis {
   const primary = dominantBody(frame, body, index);
   return { index, primary, elements: primary < 0 ? null : orbitalElements(frame.g, body, bodyState(frame, primary)) };
 }
+
+/**
+ * Órbita prevista de um corpo que ainda não existe (prévia do estilingue).
+ *
+ * @returns corpo dominante (-1 se nenhum) e elementos da órbita em torno dele.
+ */
+export function analyzeProbe(frame: StateFrame, probe: BodyState): Omit<BodyAnalysis, 'index'> {
+  const primary = dominantBody(frame, probe);
+  return { primary, elements: primary < 0 ? null : orbitalElements(frame.g, probe, bodyState(frame, primary)) };
+}
