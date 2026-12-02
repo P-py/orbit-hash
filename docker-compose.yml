@@ -1,0 +1,94 @@
+name: orbithash
+
+x-build: &build
+  context: .
+  dockerfile: docker/Dockerfile
+
+x-rabbit-env: &rabbit-env
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: orbithash
+  RABBITMQ_PASSWORD: orbithash
+
+# Nenhum serviço usa política de reinício: as quedas fazem parte da demonstração.
+# PostgreSQL e event-detector entram nas fases 8 e 9 (docs/09).
+services:
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: orbithash
+      RABBITMQ_DEFAULT_PASS: orbithash
+    ports:
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    deploy:
+      resources:
+        limits: { memory: 384M }
+
+  scenario-service:
+    build: { <<: *build, target: scenario-service }
+    image: orbithash/scenario-service:local
+    deploy:
+      resources:
+        limits: { memory: 384M }
+
+  coordinator:
+    build: { <<: *build, target: coordinator }
+    image: orbithash/coordinator:local
+    environment:
+      <<: *rabbit-env
+      ORBITHASH_SCENARIO_ADDRESS: scenario-service:9091
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      scenario-service: { condition: service_started }
+    stop_grace_period: 5s
+    deploy:
+      resources:
+        limits: { memory: 512M }
+
+  worker:
+    build: { <<: *build, target: worker }
+    image: orbithash/worker:local
+    environment:
+      ORBITHASH_COORDINATOR_ADDRESS: coordinator:9090
+    depends_on:
+      - coordinator
+    deploy:
+      replicas: 2
+      resources:
+        limits: { cpus: "1.0", memory: 384M }   # 1 CPU por worker: speedup previsível e comparável
+
+  gateway-1:
+    build: { <<: *build, target: gateway }
+    image: orbithash/gateway:local
+    environment:
+      <<: *rabbit-env
+      ORBITHASH_GATEWAY_ID: gateway-1
+      ORBITHASH_COORDINATOR_ADDRESS: coordinator:9090
+      ORBITHASH_SCENARIO_ADDRESS: scenario-service:9091
+    ports:
+      - "8080:8080"
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 384M }
+
+  gateway-2:
+    build: { <<: *build, target: gateway }
+    image: orbithash/gateway:local
+    environment:
+      <<: *rabbit-env
+      ORBITHASH_GATEWAY_ID: gateway-2
+      ORBITHASH_COORDINATOR_ADDRESS: coordinator:9090
+      ORBITHASH_SCENARIO_ADDRESS: scenario-service:9091
+    ports:
+      - "8081:8080"
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 384M }

@@ -1,0 +1,10 @@
+**/build
+# Pacotes de código chamados "build" (ex.: dev.orbithash.build no build-logic) não são saída de build.
+!**/src/**/build
+**/.gradle
+**/.kotlin
+.git
+.idea
+presentation
+docs
+*.zip
