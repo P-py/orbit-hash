@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import type { EventMessage } from '../contract/messages.ts';
+import { describeEvent } from './events.ts';
+
+function event(key: string, data: Record<string, unknown>): EventMessage {
+  return { type: 'event', key, tick: 1, data };
+}
+
+describe('feed de eventos', () => {
+  it('deve descrever comandos aceitos e esmaecer os recusados', () => {
+    expect(describeEvent(event('universe.command-applied', { seq: 7, summary: 'Ana criou um planeta', accepted: true }))).toEqual({
+      icon: '✋',
+      text: '#7 Ana criou um planeta',
+      muted: false,
+    });
+    expect(describeEvent(event('universe.command-applied', { seq: 8, summary: 'x', accepted: false })).muted).toBe(true);
+  });
+
+  it('deve mostrar as porcentagens do rebalanceamento', () => {
+    const line = describeEvent(event('cluster.rebalanced', { moved: 35, total: 100, movedIfModulo: 67 }));
+
+    expect(line.text).toBe('rebalanceado: 35% dos corpos mudaram de dono (com módulo seriam 67%)');
+  });
+
+  it.each([
+    ['cluster.worker-joined', { workerId: 'w1' }, 'w1 entrou no anel'],
+    ['cluster.worker-left', { workerId: 'w1', reason: 'prazo' }, 'w1 saiu (prazo)'],
+    ['universe.scenario-loaded', { scenarioId: 'vazio', bodyCount: 0 }, 'cenário vazio carregado (0 corpos)'],
+    ['universe.restored', { restoredTick: 100, lostTicks: 3 }, 'restaurado do tick 100 (3 ticks perdidos)'],
+    ['universe.checkpoint-saved', { checkpointId: 9 }, 'checkpoint 9 salvo'],
+    ['universe.collision', { bodyA: 'a', bodyB: 'b' }, 'colisão: a e b'],
+    ['universe.escape', { bodyId: 'a' }, 'a escapou do sistema'],
+    ['universe.orbit', { bodyId: 'a', orbitNumber: 2 }, 'a completou a órbita 2'],
+    ['algo.novo', {}, 'algo.novo'],
+  ])('deve descrever %s', (key, data, text) => {
+    expect(describeEvent(event(key, data)).text).toBe(text);
+  });
+
+  it('deve mostrar 0% quando o total é zero', () => {
+    expect(describeEvent(event('cluster.rebalanced', { moved: 0, total: 0, movedIfModulo: 0 })).text).toContain('0%');
+  });
+});
