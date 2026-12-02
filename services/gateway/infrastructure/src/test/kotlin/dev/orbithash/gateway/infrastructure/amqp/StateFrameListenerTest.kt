@@ -2,6 +2,7 @@ package dev.orbithash.gateway.infrastructure.amqp
 
 import dev.orbithash.contracts.v1.BodyKind
 import dev.orbithash.contracts.v1.RunState
+import dev.orbithash.contracts.v1.physicsParams
 import dev.orbithash.contracts.v1.stateFrame
 import dev.orbithash.gateway.infrastructure.web.SessionHub
 import io.mockk.every
@@ -19,6 +20,7 @@ class StateFrameListenerTest {
             tick = 42
             simTime = 0.084
             state = RunState.RUNNING
+            params = physicsParams { g = 39.47 }
             bodyIds += listOf("sun", "earth")
             kinds += listOf(BodyKind.STAR, BodyKind.PLANET)
             xs += listOf(0.0, 1.0)
@@ -36,6 +38,7 @@ class StateFrameListenerTest {
 
         assertEquals(42, dados.tick)
         assertEquals("RUNNING", dados.state)
+        assertEquals(39.47, dados.g)
         assertEquals(listOf("sun", "earth"), dados.ids)
         assertContentEquals(intArrayOf(1, 2), dados.kinds)
         assertContentEquals(doubleArrayOf(0.0, -0.5), dados.ys)

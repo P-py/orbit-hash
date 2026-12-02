@@ -14,6 +14,7 @@ class FrameEncoderTest {
                 tick = 1234,
                 simTime = 2.468,
                 state = "RUNNING",
+                g = 39.47841760435743,
                 ids = listOf("sun", "earth"),
                 kinds = intArrayOf(1, 2),
                 xs = doubleArrayOf(0.0, 0.98765432),
@@ -26,7 +27,8 @@ class FrameEncoderTest {
         val json = FrameEncoder.encode(quadro)
 
         assertEquals(
-            "{\"type\":\"state\",\"tick\":1234,\"simTime\":2.468,\"state\":\"RUNNING\",\"ids\":[\"sun\",\"earth\"]," +
+            "{\"type\":\"state\",\"tick\":1234,\"simTime\":2.468,\"state\":\"RUNNING\",\"g\":39.47841760435743," +
+                "\"ids\":[\"sun\",\"earth\"]," +
                 "\"kinds\":[1,2],\"x\":[0,0.98765],\"y\":[-1E-7,12346],\"r\":[0.08,0.03],\"m\":[1.0,3.0E-6],\"owner\":[0,1]}",
             json,
         )
@@ -55,6 +57,7 @@ class FrameEncoderTest {
                 1,
                 0.0,
                 "PAUSED",
+                1.0,
                 listOf("a\"b\\c\n"),
                 intArrayOf(4),
                 DoubleArray(1),
@@ -76,6 +79,7 @@ class FrameEncoderTest {
                 1,
                 0.0,
                 "RUNNING",
+                1.0,
                 listOf("a", "b"),
                 IntArray(2),
                 DoubleArray(2),

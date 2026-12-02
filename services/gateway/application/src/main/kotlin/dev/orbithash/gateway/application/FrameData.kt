@@ -5,6 +5,7 @@ package dev.orbithash.gateway.application
  *
  * O índice `i` corresponde ao mesmo corpo em todos os arrays.
  *
+ * @property g constante gravitacional do cenário; a interface usa para estimar a velocidade circular.
  * @property kinds número do tipo de corpo no contrato (1 = estrela, 2 = planeta, 3 = lua, 4 = asteroide,
  *   5 = buraco negro).
  * @property owners cor do worker dono de cada corpo; `-1` quando não há worker.
@@ -13,6 +14,7 @@ class FrameData(
     val tick: Long,
     val simTime: Double,
     val state: String,
+    val g: Double,
     val ids: List<String>,
     val kinds: IntArray,
     val xs: DoubleArray,

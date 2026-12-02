@@ -7,7 +7,7 @@ import java.math.MathContext
  * Converte um quadro de estado no JSON compacto enviado aos navegadores (`docs/04` §7.2):
  *
  * ```
- * {"type":"state","tick":…,"simTime":…,"state":"RUNNING","ids":[…],"kinds":[…],
+ * {"type":"state","tick":…,"simTime":…,"state":"RUNNING","g":…,"ids":[…],"kinds":[…],
  *  "x":[…],"y":[…],"r":[…],"m":[…],"owner":[…]}
  * ```
  *
@@ -24,6 +24,7 @@ object FrameEncoder {
             append("{\"type\":\"state\",\"tick\":").append(frame.tick)
             append(",\"simTime\":").append(frame.simTime)
             append(",\"state\":").appendString(frame.state)
+            append(",\"g\":").append(frame.g)
             append(",\"ids\":[")
             frame.ids.forEachIndexed { i, id ->
                 if (i > 0) append(',')

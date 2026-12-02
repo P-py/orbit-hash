@@ -11,6 +11,7 @@ internal object StateFrameMapper {
             tick = frame.tick,
             simTime = frame.simTime,
             state = frame.state.name,
+            g = frame.params.g,
             ids = frame.bodyIdsList,
             kinds = frame.kindsValueList.toIntArray(),
             xs = frame.xsList.toDoubleArray(),
