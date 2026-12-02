@@ -1,6 +1,9 @@
 package dev.orbithash.coordinator.infrastructure.amqp
 
 import dev.orbithash.contracts.v1.DomainEvent
+import dev.orbithash.coordinator.application.control.ClusterView
+import dev.orbithash.coordinator.application.control.WorkerView
+import dev.orbithash.coordinator.application.metrics.TickMetrics
 import dev.orbithash.coordinator.application.port.StateFrame
 import dev.orbithash.coordinator.domain.cluster.WorkerAddress
 import dev.orbithash.coordinator.domain.cluster.WorkerDeparture
@@ -10,6 +13,7 @@ import dev.orbithash.coordinator.domain.command.CommandOutcome
 import dev.orbithash.coordinator.domain.command.UserCommand
 import dev.orbithash.coordinator.domain.event.CoordinatorEvent
 import dev.orbithash.coordinator.domain.ring.RebalanceStats
+import dev.orbithash.coordinator.domain.ring.RingPoint
 import dev.orbithash.coordinator.domain.universe.RunState
 import dev.orbithash.coordinator.domain.universe.UniverseSnapshot
 import dev.orbithash.kernel.id.BodyId
@@ -116,6 +120,57 @@ class MessagingProtoMapperTest {
 
         assertEquals(300, mensagem.restored.restoredTick)
         assertEquals(0, mensagem.restored.lostTicks)
+    }
+
+    @Test
+    fun `deve publicar as métricas com a routing key metrics_tick e o tempo de cada worker`() {
+        val metricas =
+            TickMetrics(28.7, 12.1, 3.4, mapOf(WorkerId("w1") to 7.9), bodies = 159, workers = 1, commands = 2)
+
+        val (routingKey, mensagem) =
+            MessagingProtoMapper.toProto(
+                metricas,
+                tick = 40,
+                eventId = "m",
+                occurredAtMillis = 5,
+            )
+
+        assertEquals("metrics.tick", routingKey)
+        assertEquals(40, mensagem.tick)
+        assertEquals(28.7, mensagem.metrics.ticksPerSecond)
+        assertEquals(12.1, mensagem.metrics.avgTickMs)
+        assertEquals(3.4, mensagem.metrics.avgOverheadMs)
+        assertEquals(mapOf("w1" to 7.9), mensagem.metrics.computeMsByWorkerMap)
+        assertEquals(159, mensagem.metrics.bodies)
+        assertEquals(1, mensagem.metrics.workers)
+        assertEquals(2, mensagem.metrics.commandsLastSecond)
+    }
+
+    @Test
+    fun `deve publicar a visão do cluster com a routing key cluster_view`() {
+        val visao =
+            ClusterView(
+                listOf(
+                    WorkerView(WorkerId("w1"), WorkerAddress("10.0.0.1", 9095), WorkerStatus.ALIVE, 159, 7.5, 800, 2),
+                ),
+                listOf(RingPoint(WorkerId("w1"), 0.25)),
+                virtualNodesPerWorker = 128,
+            )
+
+        val (routingKey, mensagem) = MessagingProtoMapper.toProto(visao, tick = 41, eventId = "v", occurredAtMillis = 6)
+
+        assertEquals("cluster.view", routingKey)
+        assertEquals("v", mensagem.eventId)
+        val worker = mensagem.clusterView.workersList.single()
+        assertEquals(listOf("w1", "10.0.0.1:9095"), listOf(worker.workerId, worker.address))
+        assertEquals(800, worker.artificialDelayMs)
+        assertEquals(
+            0.25,
+            mensagem.clusterView.ringList
+                .single()
+                .angle,
+        )
+        assertEquals(128, mensagem.clusterView.virtualNodesPerWorker)
     }
 
     private fun converter(evento: CoordinatorEvent) = MessagingProtoMapper.toProto(evento, "e", 0).second

@@ -7,9 +7,12 @@ import dev.orbithash.contracts.v1.domainEvent
 import dev.orbithash.contracts.v1.ringRebalanced
 import dev.orbithash.contracts.v1.scenarioLoaded
 import dev.orbithash.contracts.v1.stateFrame
+import dev.orbithash.contracts.v1.tickMetrics
 import dev.orbithash.contracts.v1.universeRestored
 import dev.orbithash.contracts.v1.workerJoined
 import dev.orbithash.contracts.v1.workerLeft
+import dev.orbithash.coordinator.application.control.ClusterView
+import dev.orbithash.coordinator.application.metrics.TickMetrics
 import dev.orbithash.coordinator.domain.command.CommandOutcome
 import dev.orbithash.coordinator.domain.event.CoordinatorEvent
 import dev.orbithash.coordinator.infrastructure.grpc.CoordinatorProtoMapper
@@ -60,6 +63,46 @@ internal object MessagingProtoMapper {
                 .build()
         return key to message
     }
+
+    /** Métricas de uma janela, com a routing key `metrics.tick`. */
+    fun toProto(
+        metrics: TickMetrics,
+        tick: Long,
+        eventId: String,
+        occurredAtMillis: Long,
+    ): Pair<String, DomainEvent> {
+        val payload =
+            tickMetrics {
+                ticksPerSecond = metrics.ticksPerSecond
+                avgTickMs = metrics.avgTickMillis
+                avgOverheadMs = metrics.avgOverheadMillis
+                computeMsByWorker.putAll(metrics.computeMillisByWorker.mapKeys { it.key.value })
+                bodies = metrics.bodies
+                workers = metrics.workers
+                commandsLastSecond = metrics.commands
+            }
+        return "metrics.tick" to envelope(eventId, tick, occurredAtMillis).setMetrics(payload).build()
+    }
+
+    /** Visão do cluster, com a routing key `cluster.view`. */
+    fun toProto(
+        view: ClusterView,
+        tick: Long,
+        eventId: String,
+        occurredAtMillis: Long,
+    ): Pair<String, DomainEvent> =
+        "cluster.view" to
+            envelope(eventId, tick, occurredAtMillis).setClusterView(CoordinatorProtoMapper.toProto(view)).build()
+
+    private fun envelope(
+        eventId: String,
+        tick: Long,
+        occurredAtMillis: Long,
+    ) = DomainEvent
+        .newBuilder()
+        .setEventId(eventId)
+        .setTick(tick)
+        .setOccurredAtMs(occurredAtMillis)
 
     private fun payload(event: CoordinatorEvent): Pair<String, DomainEvent.Builder> {
         val builder = domainEvent {}.toBuilder()

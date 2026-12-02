@@ -2,6 +2,8 @@ package dev.orbithash.coordinator.infrastructure.amqp
 
 import dev.orbithash.contracts.v1.DomainEvent
 import dev.orbithash.contracts.v1.StateFrame
+import dev.orbithash.coordinator.application.control.ClusterView
+import dev.orbithash.coordinator.application.metrics.TickMetrics
 import dev.orbithash.coordinator.domain.event.CoordinatorEvent
 import dev.orbithash.kernel.id.ScenarioId
 import dev.orbithash.kernel.time.FixedTimeSource
@@ -39,6 +41,17 @@ class AmqpPublishersTest {
         val evento = DomainEvent.parseFrom(mensagem.captured.body)
         assertEquals(propriedades.messageId, evento.eventId)
         assertEquals(5_000, evento.occurredAtMs)
+    }
+
+    @Test
+    fun `deve publicar métricas e visão do cluster no exchange de eventos`() {
+        val eventos = AmqpEventPublisher(publicador, FixedTimeSource(0))
+
+        eventos.publishMetrics(3, TickMetrics(30.0, 10.0, 2.0, emptyMap(), bodies = 3, workers = 0, commands = 0))
+        eventos.publishClusterView(3, ClusterView(emptyList(), emptyList(), virtualNodesPerWorker = 128))
+
+        verify { template.send("orbithash.events", "metrics.tick", any()) }
+        verify { template.send("orbithash.events", "cluster.view", any()) }
     }
 
     @Test

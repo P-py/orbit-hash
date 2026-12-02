@@ -14,6 +14,7 @@ import dev.orbithash.coordinator.application.membership.HeartbeatUseCase
 import dev.orbithash.coordinator.application.membership.RegisterWorkerUseCase
 import dev.orbithash.coordinator.application.membership.SweepDeadWorkersUseCase
 import dev.orbithash.coordinator.application.metrics.MetricsAccumulator
+import dev.orbithash.coordinator.application.metrics.PublishTelemetryUseCase
 import dev.orbithash.coordinator.application.port.CheckpointPort
 import dev.orbithash.coordinator.application.port.EventPublisherPort
 import dev.orbithash.coordinator.application.port.ScenarioPort
@@ -36,6 +37,7 @@ import dev.orbithash.coordinator.infrastructure.grpc.UniverseControlGrpcService
 import dev.orbithash.coordinator.infrastructure.grpc.WorkerChannelPool
 import dev.orbithash.coordinator.infrastructure.grpc.WorkerRegistryGrpcService
 import dev.orbithash.coordinator.infrastructure.runtime.SweepLoop
+import dev.orbithash.coordinator.infrastructure.runtime.TelemetryLoop
 import dev.orbithash.coordinator.infrastructure.runtime.TickLoop
 import dev.orbithash.kernel.time.SystemTimeSource
 import dev.orbithash.kernel.time.TimeSource
@@ -109,12 +111,12 @@ internal class CoordinatorConfig {
     @Bean
     fun statePublisher(publisher: AmqpPublisher): StatePublisherPort = AmqpStatePublisher(publisher)
 
-    /** Publicação dos eventos de domínio. */
+    /** Publicação dos eventos de domínio e da telemetria do cluster ([EventPublisherPort] e `TelemetryPort`). */
     @Bean
     fun eventPublisher(
         publisher: AmqpPublisher,
         time: TimeSource,
-    ): EventPublisherPort = AmqpEventPublisher(publisher, time)
+    ) = AmqpEventPublisher(publisher, time)
 
     /** Exchanges que o coordenador publica. */
     @Bean
@@ -251,7 +253,23 @@ internal class CoordinatorConfig {
         properties: CoordinatorProperties,
     ) = SweepLoop(SweepDeadWorkersUseCase(registry, events, runtime, time), properties.sweepInterval.toKotlinDuration())
 
+    /** Publicação periódica das métricas e da visão do cluster. */
+    @Bean
+    fun telemetryLoop(
+        registry: WorkerRegistry,
+        metrics: MetricsAccumulator,
+        publisher: AmqpEventPublisher,
+        runtime: UniverseRuntime,
+        time: TimeSource,
+    ) = TelemetryLoop(
+        PublishTelemetryUseCase(metrics, ClusterViewQuery(registry, metrics), publisher, runtime, time),
+        TELEMETRY_INTERVAL,
+    )
+
     private companion object {
+        /** Intervalo das rodadas de telemetria: a visão do cluster chega à interface em até 250 ms. */
+        val TELEMETRY_INTERVAL = 250.milliseconds
+
         /** Canal configurado em `spring.grpc.client.channel.scenario`. */
         const val SCENARIO_CHANNEL = "scenario"
         const val MILLIS_PER_SECOND = 1_000
