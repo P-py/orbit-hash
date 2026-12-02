@@ -15,6 +15,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Os publicadores são chamados de dentro do tick. Se o broker cair, uma exceção escaparia com um passo
  * em andamento e travaria o universo; por isso a falha só é registrada no log, uma vez por queda (e de
  * novo quando o envio volta a funcionar), sem inundar o log a cada tick.
+ *
+ * Os envios são serializados e, com o cache de canais limitado a 1 (`spring.rabbitmq.cache.channel.size`),
+ * saem todos pelo mesmo canal. O RabbitMQ só garante a ordem dentro de um canal; com vários canais no
+ * cache, o `RabbitTemplate` alterna entre eles e eventos seguidos (como os `command-applied` de seq 6 e 7)
+ * chegavam trocados aos gateways.
  */
 internal class AmqpPublisher(
     private val template: RabbitTemplate,
@@ -27,6 +32,7 @@ internal class AmqpPublisher(
      *
      * @param messageId identificador da mensagem (`event_id`), quando houver.
      */
+    @Synchronized
     fun publish(
         exchange: String,
         routingKey: String,

@@ -13,6 +13,10 @@ spring:
     port: 5672
     username: ${RABBITMQ_USER:orbithash}
     password: ${RABBITMQ_PASSWORD:orbithash}
+    cache:
+      channel:
+        # Um canal só para publicar: o RabbitMQ garante a ordem apenas dentro do mesmo canal.
+        size: 1
     listener:
       simple:
         # Comandos recebidos e ainda sem ack (o ack só acontece depois de aplicar no tick).
