@@ -2,6 +2,10 @@ server:
   port: 8080
 
 spring:
+  web:
+    resources:
+      # A interface é compilada à parte (web/) e copiada para a imagem; fora do Docker, use `npm run dev`.
+      static-locations: ${ORBITHASH_WEB_LOCATION:classpath:/static/}
   application:
     name: gateway
   grpc:

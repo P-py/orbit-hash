@@ -17,6 +17,16 @@ RUN --mount=type=cache,target=/root/.gradle \
     chmod +x gradlew && ./gradlew --no-daemon bootJar \
       -Dorg.gradle.internal.repository.max.retries=10 -Dorg.gradle.internal.repository.initial.backoff=1000
 
+# Interface web (React + Vite): compilada aqui e copiada para a imagem do gateway. O cache do npm e as
+# novas tentativas de download seguem o mesmo motivo do JAVA_TOOL_OPTIONS acima (DNS instável no WSL).
+FROM node:24-bookworm-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=2000
+COPY web ./
+RUN npm run build
+
 # Imagem de execução (só JRE), compartilhada pelos alvos abaixo.
 FROM eclipse-temurin:25-jre AS runtime
 RUN groupadd --system orbithash && useradd --system --gid orbithash orbithash
@@ -43,4 +53,6 @@ COPY --from=builder /workspace/services/event-detector/infrastructure/build/libs
 
 FROM runtime AS gateway
 COPY --from=builder /workspace/services/gateway/infrastructure/build/libs/app.jar /app/app.jar
+COPY --from=web /web/dist /app/static
+ENV ORBITHASH_WEB_LOCATION=file:/app/static/
 EXPOSE 8080
