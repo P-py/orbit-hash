@@ -35,6 +35,7 @@ class ScenarioCatalog(
     /** Catálogo padrão. */
     companion object {
         /** Catálogo com todos os cenários implementados. */
-        fun default(): ScenarioCatalog = ScenarioCatalog(listOf(SolarSystemGenerator(), FigureEightGenerator()))
+        fun default(): ScenarioCatalog =
+            ScenarioCatalog(listOf(SolarSystemGenerator(), FigureEightGenerator(), EmptyGenerator()))
     }
 }

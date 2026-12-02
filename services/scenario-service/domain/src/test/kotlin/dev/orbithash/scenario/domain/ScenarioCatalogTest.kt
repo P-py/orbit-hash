@@ -79,10 +79,19 @@ class ScenarioCatalogTest {
     }
 
     @Test
+    fun `deve gerar um universo sem corpos nas unidades do Sistema Solar quando o cenário é vazio`() {
+        val vazio = gerar(ScenarioId("vazio"), seed = 0)
+
+        assertTrue(vazio.bodies.isEmpty())
+        assertEquals(gerar(sistemaSolar, seed = 0).params, vazio.params)
+        assertEquals(60.0, vazio.escapeRadius)
+    }
+
+    @Test
     fun `deve listar os cenários na ordem de cadastro`() {
         val ids = catalogo.list().map { it.id.value }
 
-        assertEquals(listOf("sistema-solar", "figura-oito"), ids)
+        assertEquals(listOf("sistema-solar", "figura-oito", "vazio"), ids)
     }
 
     @Test

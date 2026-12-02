@@ -4,7 +4,6 @@ import dev.orbithash.kernel.id.BodyId
 import dev.orbithash.kernel.id.ScenarioId
 import dev.orbithash.physics.Body
 import dev.orbithash.physics.BodyKind
-import dev.orbithash.physics.PhysicsParams
 import dev.orbithash.physics.Vector2
 import kotlin.math.PI
 import kotlin.math.cos
@@ -67,7 +66,7 @@ class SolarSystemGenerator : ScenarioGenerator {
         val momentum = orbiters.fold(Vector2.ZERO) { sum, body -> sum + body.velocity * body.mass }
         val sun =
             Body(BodyId("sun"), BodyKind.STAR, "Sol", SUN_MASS, SUN_RADIUS, Vector2.ZERO, -momentum / SUN_MASS, CREATOR)
-        return GeneratedScenario(summary.id, PARAMS, ESCAPE_RADIUS, listOf(sun) + orbiters)
+        return GeneratedScenario(summary.id, SolarUnits.PARAMS, SolarUnits.ESCAPE_RADIUS, listOf(sun) + orbiters)
     }
 
     private fun orbiting(
@@ -80,7 +79,7 @@ class SolarSystemGenerator : ScenarioGenerator {
         random: Random,
     ): Body {
         val angle = random.nextDouble(0.0, 2 * PI)
-        val speed = sqrt(PARAMS.g * SUN_MASS / distance)
+        val speed = sqrt(SolarUnits.PARAMS.g * SUN_MASS / distance)
         val position = Vector2(cos(angle), sin(angle)) * distance
         val velocity = Vector2(-sin(angle), cos(angle)) * speed
         return Body(BodyId(id), kind, name, mass, radius, position, velocity, CREATOR)
@@ -95,8 +94,6 @@ class SolarSystemGenerator : ScenarioGenerator {
     )
 
     private companion object {
-        val PARAMS = PhysicsParams(g = 4 * PI * PI, dt = 0.002, softening = 0.001)
-        const val ESCAPE_RADIUS = 60.0
         const val CREATOR = "cenario"
         const val SUN_MASS = 1.0
         const val SUN_RADIUS = 0.08
