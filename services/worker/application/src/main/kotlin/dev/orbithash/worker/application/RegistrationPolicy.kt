@@ -45,9 +45,16 @@ class RegistrationPolicy(
         if (heartbeatIntervalMillis > 0) this.heartbeatIntervalMillis = heartbeatIntervalMillis
     }
 
-    /** Resposta de um heartbeat; `known = false` exige registrar de novo. */
-    fun onHeartbeat(known: Boolean) {
+    /**
+     * Resposta de um heartbeat; `known = false` exige registrar de novo.
+     *
+     * @return `true` quando o worker acaba de ser excluído do cluster (estava registrado e o coordenador
+     *   não o conhece mais).
+     */
+    fun onHeartbeat(known: Boolean): Boolean {
+        val dropped = isRegistered && !known
         if (!known) isRegistered = false
+        return dropped
     }
 
     /** A chamada falhou (rede, prazo ou coordenador fora do ar). */

@@ -56,14 +56,16 @@ internal class WorkerConfig {
         terminator: ProcessTerminator,
     ) = ForceCalculatorGrpcService(computeForces, chaos, identity, terminator)
 
-    /** Cliente de registro e heartbeat no coordenador. */
+    /** Cliente de registro e heartbeat no coordenador; excluído do cluster, o worker volta sem atraso. */
     @Bean
     fun registrationClient(
         channels: GrpcChannelFactory,
         identity: WorkerIdentity,
+        chaos: ChaosSettings,
     ) = RegistrationClient(
         WorkerRegistryGrpcKt.WorkerRegistryCoroutineStub(channels.createChannel(COORDINATOR_CHANNEL)),
         identity,
+        onDropped = chaos::reset,
     )
 
     /** Laço de pertencimento ao cluster. */

@@ -52,4 +52,13 @@ class ComputeForcesUseCaseTest {
         assertFailsWith<IllegalArgumentException> { chaos.setDelay(-1) }
         assertEquals(3_000, chaos.delayMillis)
     }
+
+    @Test
+    fun `deve ficar sem atraso quando as falhas injetadas são zeradas`() {
+        chaos.setDelay(3_000)
+
+        chaos.reset()
+
+        assertEquals(0, chaos.delayMillis)
+    }
 }

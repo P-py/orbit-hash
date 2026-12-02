@@ -12,11 +12,16 @@ import kotlinx.coroutines.delay
 import org.slf4j.LoggerFactory
 import java.util.concurrent.TimeUnit
 
-/** Executa os passos de registro e heartbeat decididos pela [RegistrationPolicy]. */
+/**
+ * Executa os passos de registro e heartbeat decididos pela [RegistrationPolicy].
+ *
+ * @property onDropped chamado quando o coordenador deixa de conhecer o worker, antes do novo registro.
+ */
 internal class RegistrationClient(
     private val stub: WorkerRegistryGrpcKt.WorkerRegistryCoroutineStub,
     private val identity: WorkerIdentity,
     private val policy: RegistrationPolicy = RegistrationPolicy(),
+    private val onDropped: () -> Unit = {},
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -81,7 +86,7 @@ internal class RegistrationClient(
                     incarnation = identity.incarnation
                 },
             )
-        policy.onHeartbeat(response.known)
+        if (policy.onHeartbeat(response.known)) onDropped()
         if (!response.known) log.warn("O coordenador não conhece o worker {}; registrando de novo", identity.workerId)
     }
 

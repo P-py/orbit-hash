@@ -40,8 +40,9 @@ class RegistrationPolicyTest {
     fun `deve registrar de novo imediatamente quando o heartbeat responde desconhecido`() {
         politica.onRegistered(1_000)
 
-        politica.onHeartbeat(known = false)
+        val excluido = politica.onHeartbeat(known = false)
 
+        assertTrue(excluido)
         assertFalse(politica.isRegistered)
         assertEquals(RegistrationStep(RegistrationAction.REGISTER, 0), politica.next())
     }

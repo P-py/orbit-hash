@@ -13,13 +13,15 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RegistrationClientTest {
     private val stub = mockk<WorkerRegistryGrpcKt.WorkerRegistryCoroutineStub>()
     private val identidade = WorkerIdentity("worker-abc", "inc-1", "10.0.0.5", 9095)
-    private val cliente = RegistrationClient(stub, identidade)
+    private var excluido = 0
+    private val cliente = RegistrationClient(stub, identidade, onDropped = { excluido += 1 })
 
     init {
         every { stub.withDeadlineAfter(any(), any()) } returns stub
@@ -43,7 +45,7 @@ class RegistrationClientTest {
         }
 
     @Test
-    fun `deve voltar a registrar quando o heartbeat responde desconhecido`() =
+    fun `deve avisar a exclusão e voltar a registrar quando o heartbeat responde desconhecido`() =
         runTest {
             coEvery { stub.register(any(), any()) } returns registerWorkerResponse { accepted = true }
             coEvery { stub.heartbeat(any(), any()) } returns heartbeatResponse { known = false }
@@ -52,6 +54,7 @@ class RegistrationClientTest {
             cliente.step()
 
             assertFalse(cliente.isRegistered)
+            assertEquals(1, excluido)
         }
 
     @Test
