@@ -15,3 +15,5 @@ presentation/slides/
 web/node_modules/
 web/dist/
 web/coverage/
+# Pacotes gerados por scripts/package-source.
+/orbithash-*.zip
