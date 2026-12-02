@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: coordinator
+  grpc:
+    server:
+      port: ${SPRING_GRPC_SERVER_PORT:9090}
+    client:
+      channel:
+        scenario:
+          target: ${ORBITHASH_SCENARIO_ADDRESS:localhost:9091}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:orbithash}
+    password: ${RABBITMQ_PASSWORD:orbithash}
+
+orbithash:
+  coordinator:
+    # Agrupa os checkpoints do universo no scenario-service.
+    universe-id: principal
+    default-scenario: sistema-solar
+    target-ticks-per-second: 30
+    max-state-frames-per-second: 20
+    checkpoint-every-ticks: 100
+    # Acima deste prazo, um worker lento é tratado como falho.
+    compute-deadline: 2500ms
+    # Tentativas de calcular as forças de um tick, contando os recálculos após falhas.
+    max-compute-attempts: 3
+    worker-dead-after: 3000ms
+    heartbeat-interval: 1000ms
+    sweep-interval: 500ms
+    virtual-nodes-per-worker: 128
+    max-bodies: 3000
