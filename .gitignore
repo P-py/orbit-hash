@@ -1,5 +1,7 @@
 .gradle/
 build/
+# Pacotes de código chamados "build" (ex.: dev.orbithash.build no build-logic) não são saída de build.
+!**/src/**/build/
 out/
 .idea/
 *.iml
