@@ -16,6 +16,8 @@ internal object StateFrameMapper {
             kinds = frame.kindsValueList.toIntArray(),
             xs = frame.xsList.toDoubleArray(),
             ys = frame.ysList.toDoubleArray(),
+            vxs = frame.vxsList.toDoubleArray(),
+            vys = frame.vysList.toDoubleArray(),
             radii = frame.radiiList.toDoubleArray(),
             masses = frame.massesList.toDoubleArray(),
             owners = frame.ownerColorList.toIntArray(),

@@ -42,6 +42,8 @@ class StateFrameListenerTest {
         assertEquals(listOf("sun", "earth"), dados.ids)
         assertContentEquals(intArrayOf(1, 2), dados.kinds)
         assertContentEquals(doubleArrayOf(0.0, -0.5), dados.ys)
+        assertContentEquals(doubleArrayOf(0.0, 0.1), dados.vxs)
+        assertContentEquals(doubleArrayOf(0.0, 6.28), dados.vys)
         assertContentEquals(doubleArrayOf(0.08, 0.03), dados.radii)
         assertContentEquals(intArrayOf(0, 1), dados.owners)
     }

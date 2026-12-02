@@ -19,13 +19,20 @@ class FrameData(
     val kinds: IntArray,
     val xs: DoubleArray,
     val ys: DoubleArray,
+    val vxs: DoubleArray,
+    val vys: DoubleArray,
     val radii: DoubleArray,
     val masses: DoubleArray,
     val owners: IntArray,
 ) {
     init {
         val size = ids.size
-        require(listOf(kinds.size, xs.size, ys.size, radii.size, masses.size, owners.size).all { it == size }) {
+        require(
+            listOf(kinds.size, xs.size, ys.size, vxs.size, vys.size, radii.size, masses.size, owners.size).all {
+                it ==
+                    size
+            },
+        ) {
             "Todos os arrays do quadro devem ter $size elementos"
         }
     }

@@ -19,6 +19,8 @@ class FrameEncoderTest {
                 kinds = intArrayOf(1, 2),
                 xs = doubleArrayOf(0.0, 0.98765432),
                 ys = doubleArrayOf(-1.0e-7, 12345.678),
+                vxs = doubleArrayOf(0.0, -1.2345678),
+                vys = doubleArrayOf(0.0, 6.2831853),
                 radii = doubleArrayOf(0.08, 0.03),
                 masses = doubleArrayOf(1.0, 3.0e-6),
                 owners = intArrayOf(0, 1),
@@ -29,7 +31,8 @@ class FrameEncoderTest {
         assertEquals(
             "{\"type\":\"state\",\"tick\":1234,\"simTime\":2.468,\"state\":\"RUNNING\",\"g\":39.47841760435743," +
                 "\"ids\":[\"sun\",\"earth\"]," +
-                "\"kinds\":[1,2],\"x\":[0,0.98765],\"y\":[-1E-7,12346],\"r\":[0.08,0.03],\"m\":[1.0,3.0E-6],\"owner\":[0,1]}",
+                "\"kinds\":[1,2],\"x\":[0,0.98765],\"y\":[-1E-7,12346],\"vx\":[0,-1.2346],\"vy\":[0,6.2832]," +
+                "\"r\":[0.08,0.03],\"m\":[1.0,3.0E-6],\"owner\":[0,1]}",
             json,
         )
     }
@@ -64,6 +67,8 @@ class FrameEncoderTest {
                 DoubleArray(1),
                 DoubleArray(1),
                 DoubleArray(1),
+                DoubleArray(1),
+                DoubleArray(1),
                 IntArray(1),
             )
 
@@ -82,6 +87,8 @@ class FrameEncoderTest {
                 1.0,
                 listOf("a", "b"),
                 IntArray(2),
+                DoubleArray(2),
+                DoubleArray(2),
                 DoubleArray(2),
                 DoubleArray(2),
                 DoubleArray(1),

@@ -8,10 +8,10 @@ import java.math.MathContext
  *
  * ```
  * {"type":"state","tick":…,"simTime":…,"state":"RUNNING","g":…,"ids":[…],"kinds":[…],
- *  "x":[…],"y":[…],"r":[…],"m":[…],"owner":[…]}
+ *  "x":[…],"y":[…],"vx":[…],"vy":[…],"r":[…],"m":[…],"owner":[…]}
  * ```
  *
- * Posições e raios vão com 5 dígitos significativos, o que reduz bastante o tamanho do quadro sem
+ * Posições, velocidades e raios vão com 5 dígitos significativos, o que reduz bastante o tamanho do quadro sem
  * diferença visível na tela; massas e tempo vão com a precisão completa. O JSON é montado à mão, sem
  * biblioteca, porque o formato é fixo e o quadro é enviado muitas vezes por segundo.
  */
@@ -33,6 +33,8 @@ object FrameEncoder {
             append("],\"kinds\":").appendInts(frame.kinds)
             append(",\"x\":").appendRounded(frame.xs)
             append(",\"y\":").appendRounded(frame.ys)
+            append(",\"vx\":").appendRounded(frame.vxs)
+            append(",\"vy\":").appendRounded(frame.vys)
             append(",\"r\":").appendRounded(frame.radii)
             append(",\"m\":[").append(frame.masses.joinToString(",")).append(']')
             append(",\"owner\":").appendInts(frame.owners)
