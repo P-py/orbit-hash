@@ -1,7 +1,8 @@
 import { connect } from './connection.js';
 import { acceptFrame, createStore } from './store.js';
 import { createCamera, fit, pan, zoomAt } from './camera.js';
-import { render } from './renderer.js';
+import { clearCanvas, drawBodies } from './renderer.js';
+import { clearTrails, createTrails, drawTrails, MAX_TRAIL_BODIES, recordFrame } from './trails.js';
 import { createToolController, TOOLS } from './tools.js';
 import { createEventsFeed } from './events-feed.js';
 
@@ -31,6 +32,7 @@ const camera = createCamera();
 const number = new Intl.NumberFormat('pt-BR');
 const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const feed = createEventsFeed(document.getElementById('events'));
+const trails = createTrails();
 let framed = false;
 let drag = null;
 let noticeTimer = null;
@@ -87,12 +89,14 @@ function onMessage(message) {
     sendHello();
   } else if (message.type === 'state') {
     acceptFrame(store, message, performance.now());
+    recordFrame(trails, message);
     if (!framed) {
       reframe();
       framed = true;
     }
   } else if (message.type === 'event') {
     feed.add(message);
+    if (message.key === 'universe.scenario-loaded') clearTrails(trails);
   } else if (message.type === 'error') {
     notify(message.message);
   }
@@ -115,11 +119,14 @@ function updateTopbar(now) {
   document.getElementById('tick').textContent = number.format(frame.tick);
   document.getElementById('sim-time').textContent = decimal.format(frame.simTime);
   document.getElementById('body-count').textContent = number.format(frame.ids.length);
+  document.getElementById('trails-note').hidden = frame.ids.length <= MAX_TRAIL_BODIES;
 }
 
 function loop(now) {
   const { width, height } = size();
-  render(context, store, camera, width, height, now);
+  clearCanvas(context, width, height);
+  drawTrails(context, trails, store, camera, width, height, now);
+  drawBodies(context, store, camera, width, height, now);
   tools.draw(context, width, height, now);
   updateTopbar(now);
   requestAnimationFrame(loop);
@@ -181,6 +188,10 @@ massInput.addEventListener('input', () => {
 nicknameInput.addEventListener('change', () => {
   localStorage.setItem(NICKNAME_KEY, nicknameInput.value.trim());
   sendHello();
+});
+
+document.getElementById('trails').addEventListener('change', (event) => {
+  trails.enabled = event.target.checked;
 });
 
 window.addEventListener('resize', resize);

@@ -140,6 +140,17 @@ body {
   cursor: pointer;
 }
 
+.sidebar h2:not(:first-child) {
+  margin-top: 12px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
 .mass {
   margin-top: 8px;
   color: var(--muted);

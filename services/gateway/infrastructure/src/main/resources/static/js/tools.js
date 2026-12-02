@@ -1,5 +1,6 @@
 import { screenToWorld, worldToScreen } from './camera.js';
-import { KIND_NAMES, MIN_RADIUS_PX } from './palette.js';
+import { KIND_NAMES } from './palette.js';
+import { screenRadius } from './renderer.js';
 import { interpolatedPosition } from './store.js';
 
 /** Arraste, em pixels, que corresponde à velocidade de referência (circular no ponto). */
@@ -117,7 +118,7 @@ export function bodyAt(store, camera, sx, sy, width, height, now) {
   for (let i = 0; i < frame.ids.length; i += 1) {
     const [x, y] = interpolatedPosition(store, i, now);
     const [bx, by] = worldToScreen(camera, x, y, width, height);
-    const radius = Math.max(MIN_RADIUS_PX[KIND_NAMES[frame.kinds[i]]] ?? 1.5, frame.r[i] * camera.scale);
+    const radius = screenRadius(frame, i, camera);
     const gap = Math.hypot(bx - sx, by - sy) - radius;
     if (gap <= bestGap) {
       best = i;
