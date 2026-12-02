@@ -5,6 +5,9 @@ import { clearCanvas, drawBodies } from './renderer.js';
 import { clearTrails, createTrails, drawTrails, MAX_TRAIL_BODIES, recordFrame } from './trails.js';
 import { createToolController, TOOLS } from './tools.js';
 import { createEventsFeed } from './events-feed.js';
+import { analyzeBody } from './orbit.js';
+import { createBodyPanel, describeBody, unitsFor } from './body-panel.js';
+import { drawSelection } from './selection.js';
 
 const ZOOM_STEP = 1.15;
 const STALE_AFTER_MS = 3000;
@@ -17,6 +20,7 @@ const STATE_LABELS = {
   BENCHMARKING: 'benchmark',
 };
 const TOOL_HELP = {
+  SELECT: 'Clique num corpo para ver as informações e a órbita prevista. Esc fecha.',
   PUSH: 'Clique num corpo e arraste: a seta é o empurrão (variação de velocidade).',
   SPAWN: 'Pressione onde o corpo vai nascer e arraste: a seta é a velocidade inicial. ' +
     'Cem pixels de seta dão a velocidade de uma órbita circular naquele ponto.',
@@ -37,6 +41,9 @@ let framed = false;
 let drag = null;
 let noticeTimer = null;
 let connection = null;
+let selectedId = null;
+let analysis = null;
+let units = unitsFor(null);
 
 function size() {
   return { width: canvas.clientWidth, height: canvas.clientHeight };
@@ -73,14 +80,42 @@ function sendHello() {
   if (nickname) send({ type: 'hello', nickname });
 }
 
-const tools = createToolController({ store, camera, size, send, notify });
+const panel = createBodyPanel(document.getElementById('body-card'), () => select(null));
+
+function refreshSelection() {
+  const index = selectedId === null || !store.current ? undefined : store.current.indexById.get(selectedId);
+  if (index === undefined) {
+    selectedId = null;
+    analysis = null;
+    panel.hide();
+    return;
+  }
+  analysis = analyzeBody(store.current.frame, index);
+  panel.show(describeBody(store.current.frame, analysis, units));
+}
+
+function select(bodyId) {
+  selectedId = bodyId;
+  refreshSelection();
+}
+
+function loadUnits() {
+  fetch('/api/universe/status')
+    .then((response) => (response.ok ? response.json() : null))
+    .then((status) => {
+      units = unitsFor(status?.scenarioId ?? null);
+    })
+    .catch(() => {});
+}
+
+const tools = createToolController({ store, camera, size, send, notify, select });
 
 function updateToolPanel() {
   const relative = tools.relativeMass();
   massInput.disabled = relative === null;
   document.getElementById('mass-value').textContent =
     relative === null ? '—' : `${relative.toExponential(1).replace('.', ',')} × estrela principal`;
-  document.getElementById('tool-help').textContent = tools.state.toolId === 'PUSH' ? TOOL_HELP.PUSH : TOOL_HELP.SPAWN;
+  document.getElementById('tool-help').textContent = TOOL_HELP[tools.state.toolId] ?? TOOL_HELP.SPAWN;
 }
 
 function onMessage(message) {
@@ -90,13 +125,17 @@ function onMessage(message) {
   } else if (message.type === 'state') {
     acceptFrame(store, message, performance.now());
     recordFrame(trails, message);
+    refreshSelection();
     if (!framed) {
       reframe();
       framed = true;
     }
   } else if (message.type === 'event') {
     feed.add(message);
-    if (message.key === 'universe.scenario-loaded') clearTrails(trails);
+    if (message.key === 'universe.scenario-loaded') {
+      clearTrails(trails);
+      units = unitsFor(message.data.scenarioId);
+    }
   } else if (message.type === 'error') {
     notify(message.message);
   }
@@ -125,8 +164,9 @@ function updateTopbar(now) {
 function loop(now) {
   const { width, height } = size();
   clearCanvas(context, width, height);
-  drawTrails(context, trails, store, camera, width, height, now);
+  drawTrails(context, trails, store, camera, width, height, now, selectedId);
   drawBodies(context, store, camera, width, height, now);
+  drawSelection(context, store, camera, width, height, now, analysis);
   tools.draw(context, width, height, now);
   updateTopbar(now);
   requestAnimationFrame(loop);
@@ -171,7 +211,10 @@ canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 window.addEventListener('keydown', (event) => {
   if (event.target === nicknameInput) return;
   if (event.key === 'f' || event.key === 'F') reframe();
-  if (event.key === 'Escape') tools.cancel();
+  if (event.key === 'Escape') {
+    tools.cancel();
+    select(null);
+  }
 });
 
 document.getElementById('tools').addEventListener('change', (event) => {
@@ -199,6 +242,7 @@ window.addEventListener('resize', resize);
 nicknameInput.value = localStorage.getItem(NICKNAME_KEY) || `Visitante ${Math.floor(100 + Math.random() * 900)}`;
 tools.state.slider = Number(massInput.value) / Number(massInput.max);
 updateToolPanel();
+loadUnits();
 resize();
 const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
 connection = connect({ url: `${scheme}://${location.host}/ws`, onMessage, onStatus });

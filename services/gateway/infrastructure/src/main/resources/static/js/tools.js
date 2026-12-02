@@ -1,5 +1,5 @@
 import { screenToWorld, worldToScreen } from './camera.js';
-import { KIND_NAMES } from './palette.js';
+import { referenceBody } from './orbit.js';
 import { screenRadius } from './renderer.js';
 import { interpolatedPosition } from './store.js';
 
@@ -23,6 +23,7 @@ const ARROW_COLOR = '#E6EDF3';
  * asteroide não tem faixa definida lá e usa 1e-10 a 1e-6 (decisão registrada em `docs/02`).
  */
 export const TOOLS = {
+  SELECT: { label: 'Selecionar', kind: null, massRange: null },
   PLANET: { label: 'Planeta', kind: 'PLANET', massRange: [1e-6, 1e-2] },
   STAR: { label: 'Estrela', kind: 'STAR', massRange: [0.1, 1] },
   ASTEROID: { label: 'Asteroide', kind: 'ASTEROID', massRange: [1e-10, 1e-6] },
@@ -41,27 +42,6 @@ export function massFor(tool, slider, referenceMass) {
   const [low, high] = tool.massRange;
   const exponent = Math.log10(low) + (Math.log10(high) - Math.log10(low)) * Math.min(1, Math.max(0, slider));
   return 10 ** exponent * referenceMass;
-}
-
-/**
- * Corpo de referência do cenário: a estrela mais massiva ou, sem estrelas, o corpo mais massivo.
- *
- * @param {object} frame mensagem `{"type":"state"}`.
- * @returns {{ index: number, x: number, y: number, m: number } | null} `null` se o quadro está vazio.
- */
-export function referenceBody(frame) {
-  let best = -1;
-  let bestIsStar = false;
-  for (let i = 0; i < frame.ids.length; i += 1) {
-    const isStar = KIND_NAMES[frame.kinds[i]] === 'STAR';
-    const better = best < 0 || (isStar && !bestIsStar) || (isStar === bestIsStar && frame.m[i] > frame.m[best]);
-    if (better) {
-      best = i;
-      bestIsStar = isStar;
-    }
-  }
-  if (best < 0) return null;
-  return { index: best, x: frame.x[best], y: frame.y[best], m: frame.m[best] };
 }
 
 /**
@@ -129,8 +109,8 @@ export function bodyAt(store, camera, sx, sy, width, height, now) {
 }
 
 /**
- * Controlador das ferramentas: transforma os gestos do botão esquerdo em comandos `spawn` e `impulse`
- * e desenha a seta do estilingue enquanto o usuário arrasta.
+ * Controlador das ferramentas: transforma os gestos do botão esquerdo em seleção de corpo e em comandos
+ * `spawn` e `impulse`, e desenha a seta do estilingue enquanto o usuário arrasta.
  *
  * @param {object} options
  * @param {object} options.store estado da interface.
@@ -138,9 +118,11 @@ export function bodyAt(store, camera, sx, sy, width, height, now) {
  * @param {() => {width: number, height: number}} options.size tamanho do canvas em pixels CSS.
  * @param {(message: object) => void} options.send envio de uma mensagem ao gateway.
  * @param {(text: string) => void} options.notify aviso discreto ao usuário.
+ * @param {(bodyId: string | null) => void} options.select chamado com o corpo clicado pela ferramenta
+ *   Selecionar (`null` ao clicar no vazio).
  */
-export function createToolController({ store, camera, size, send, notify }) {
-  const state = { toolId: 'PLANET', slider: 0.5, drag: null };
+export function createToolController({ store, camera, size, send, notify, select }) {
+  const state = { toolId: 'SELECT', slider: 0.5, drag: null };
 
   function minDistance() {
     return MIN_DISTANCE_PX / camera.scale;
@@ -167,7 +149,7 @@ export function createToolController({ store, camera, size, send, notify }) {
   return {
     state,
 
-    /** Massa atual do slider, relativa à estrela principal, ou `null` para a ferramenta Empurrar. */
+    /** Massa atual do slider, relativa à estrela principal, ou `null` para Selecionar e Empurrar. */
     relativeMass() {
       const tool = TOOLS[state.toolId];
       return tool.massRange ? massFor(tool, state.slider, 1) : null;
@@ -180,6 +162,12 @@ export function createToolController({ store, camera, size, send, notify }) {
      */
     pointerDown(sx, sy, now) {
       if (!store.current) return false;
+      if (state.toolId === 'SELECT') {
+        const { width, height } = size();
+        const index = bodyAt(store, camera, sx, sy, width, height, now);
+        select(index < 0 ? null : store.current.frame.ids[index]);
+        return false;
+      }
       if (state.toolId !== 'PUSH') {
         state.drag = { start: [sx, sy], end: [sx, sy] };
         return true;

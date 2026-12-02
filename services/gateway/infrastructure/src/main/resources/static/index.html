@@ -20,7 +20,8 @@
     <aside class="sidebar">
       <h2>Ferramentas</h2>
       <fieldset class="tools" id="tools">
-        <label><input type="radio" name="tool" value="PLANET" checked> Planeta</label>
+        <label><input type="radio" name="tool" value="SELECT" checked> Selecionar</label>
+        <label><input type="radio" name="tool" value="PLANET"> Planeta</label>
         <label><input type="radio" name="tool" value="STAR"> Estrela</label>
         <label><input type="radio" name="tool" value="ASTEROID"> Asteroide</label>
         <label><input type="radio" name="tool" value="BLACK_HOLE"> Buraco negro</label>
@@ -36,6 +37,15 @@
     </aside>
     <main class="stage">
       <canvas id="universe" aria-label="Universo simulado"></canvas>
+      <section class="body-card" id="body-card" hidden>
+        <header>
+          <span class="swatch" data-swatch></span>
+          <strong data-title></strong>
+          <button type="button" aria-label="Fechar">✕</button>
+        </header>
+        <dl></dl>
+        <div class="help" data-notes></div>
+      </section>
       <p class="notice" id="notice" role="status"></p>
       <p class="hint">Botão esquerdo: ferramenta · roda: zoom · botão direito ou do meio: mover · F: reenquadrar</p>
     </main>

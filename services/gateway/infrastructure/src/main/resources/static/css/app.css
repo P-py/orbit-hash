@@ -214,6 +214,61 @@ body {
   cursor: crosshair;
 }
 
+.body-card {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 300px;
+  padding: 10px 14px;
+  border: 1px solid #2b355a;
+  border-radius: 8px;
+  background: rgb(19 26 48 / 92%);
+}
+
+.body-card header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.body-card button {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.body-card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.body-card dt {
+  color: var(--muted);
+}
+
+.body-card dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.body-card .help p {
+  margin: 6px 0 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
 .notice {
   position: absolute;
   left: 50%;
