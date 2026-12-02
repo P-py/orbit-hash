@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: worker
+  grpc:
+    server:
+      port: ${SPRING_GRPC_SERVER_PORT:9095}
+
+orbithash:
+  worker:
+    # Endereço anunciado ao coordenador; vazio usa o IP do contêiner.
+    advertised-host: ${ORBITHASH_WORKER_ADVERTISED_HOST:}
