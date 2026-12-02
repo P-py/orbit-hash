@@ -57,7 +57,8 @@ enum RunState {
   RUNNING = 1;
   PAUSED = 2;
   WAITING_FOR_WORKERS = 3;   // nenhum worker vivo: o universo não avança
-  BENCHMARKING = 4;          // benchmark em andamento: ticks sem pausa e sem difusão
+  reserved 4;
+  reserved "BENCHMARKING";   // modo benchmark, removido
 }
 
 // Situação de um worker no registro do coordenador.

@@ -6,7 +6,6 @@ import dev.orbithash.contracts.v1.heartbeatRequest
 import dev.orbithash.contracts.v1.injectFaultRequest
 import dev.orbithash.contracts.v1.loadScenarioRequest
 import dev.orbithash.contracts.v1.registerWorkerRequest
-import dev.orbithash.contracts.v1.runBenchmarkRequest
 import dev.orbithash.coordinator.application.control.ClusterViewQuery
 import dev.orbithash.coordinator.application.control.ControlUniverseUseCase
 import dev.orbithash.coordinator.application.control.InjectFaultUseCase
@@ -156,15 +155,13 @@ class CoordinatorGrpcServicesTest {
         }
 
     @Test
-    fun `deve mostrar o worker registrado na visão do cluster e recusar benchmark até a fase de benchmark`() =
+    fun `deve mostrar o worker registrado na visão do cluster`() =
         runTest {
             registroGrpc.register(registrar(porta = 9095))
 
             val visao = controleGrpc.getClusterView(Empty.getDefaultInstance())
-            val benchmark = controleGrpc.runBenchmark(runBenchmarkRequest { bodyCount = 100 })
 
             assertEquals(listOf("worker-1"), visao.workersList.map { it.workerId })
-            assertFalse(benchmark.accepted)
         }
 
     private fun registrar(porta: Int) =

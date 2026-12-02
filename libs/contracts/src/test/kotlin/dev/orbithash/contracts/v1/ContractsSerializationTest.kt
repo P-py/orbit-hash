@@ -44,25 +44,25 @@ class ContractsSerializationTest {
                 eventId = "evento-42"
                 tick = 1_200L
                 occurredAtMs = 1_764_633_600_000L
-                benchmarkFinished =
-                    benchmarkRun {
-                        benchmarkId = "bench-1"
-                        label = "4 workers"
-                        workers = 4
-                        bodies = 3_000
-                        ticks = 100
-                        avgTickMs = 41.5
-                        p95TickMs = 48.25
-                        avgComputeMs = 35.0
-                        avgOverheadMs = 6.5
-                        createdAtMs = 1_764_633_600_000L
+                clusterView =
+                    clusterView {
+                        workers +=
+                            workerView {
+                                workerId = "worker-a"
+                                assignedBodies = 3_000
+                            }
                     }
             }
 
         val decoded = DomainEvent.parseFrom(event.toByteArray())
 
         assertEquals(event, decoded)
-        assertEquals(DomainEvent.PayloadCase.BENCHMARK_FINISHED, decoded.payloadCase)
-        assertEquals(3_000, decoded.benchmarkFinished.bodies)
+        assertEquals(DomainEvent.PayloadCase.CLUSTER_VIEW, decoded.payloadCase)
+        assertEquals(
+            3_000,
+            decoded.clusterView.workersList
+                .single()
+                .assignedBodies,
+        )
     }
 }

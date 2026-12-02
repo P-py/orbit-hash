@@ -8,7 +8,7 @@ sealed interface TickReport {
     /** Ainda não há universo carregado. */
     data object NoUniverse : TickReport
 
-    /** O universo não está rodando (pausado, sem workers ou em benchmark); nada foi calculado. */
+    /** O universo não está rodando (pausado ou sem workers); nada foi calculado. */
     data class Idle(
         val state: RunState,
     ) : TickReport

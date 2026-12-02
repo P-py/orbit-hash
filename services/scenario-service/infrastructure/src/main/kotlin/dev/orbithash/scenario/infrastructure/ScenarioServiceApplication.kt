@@ -4,9 +4,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 
 /**
- * Aplicação Spring Boot do scenario-service, o catálogo de cenários e o armazenamento de checkpoints e benchmarks.
+ * Aplicação Spring Boot do scenario-service, o catálogo de cenários e o armazenamento de checkpoints.
  *
- * Gera os cenários sob demanda e persiste checkpoints e resultados de benchmark no PostgreSQL.
+ * Gera os cenários sob demanda e persiste os checkpoints no PostgreSQL.
  */
 @SpringBootApplication
 internal class ScenarioServiceApplication

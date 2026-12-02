@@ -1,16 +1,9 @@
 package dev.orbithash.scenario.infrastructure.grpc
 
-import com.google.protobuf.Empty
-import dev.orbithash.contracts.v1.benchmarkRun
 import dev.orbithash.contracts.v1.loadLatestRequest
 import dev.orbithash.contracts.v1.universeSnapshot
 import dev.orbithash.kernel.id.ScenarioId
 import dev.orbithash.kernel.id.UniverseId
-import dev.orbithash.kernel.time.FixedTimeSource
-import dev.orbithash.scenario.application.benchmark.BenchmarkRepository
-import dev.orbithash.scenario.application.benchmark.BenchmarkRun
-import dev.orbithash.scenario.application.benchmark.ListBenchmarksUseCase
-import dev.orbithash.scenario.application.benchmark.SaveBenchmarkUseCase
 import dev.orbithash.scenario.application.checkpoint.Checkpoint
 import dev.orbithash.scenario.application.checkpoint.CheckpointRepository
 import dev.orbithash.scenario.application.checkpoint.LoadLatestCheckpointUseCase
@@ -27,24 +20,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class StorageGrpcServicesTest {
+class CheckpointStoreGrpcServiceTest {
     private val checkpoints = mockk<CheckpointRepository>(relaxUnitFun = true)
     private val checkpointStore =
         CheckpointStoreGrpcService(SaveCheckpointUseCase(checkpoints), LoadLatestCheckpointUseCase(checkpoints))
-    private val gravados = mutableListOf<BenchmarkRun>()
-    private val benchmarks =
-        object : BenchmarkRepository {
-            override fun insert(run: BenchmarkRun) {
-                gravados += run
-            }
-
-            override fun findAll() = gravados.toList()
-        }
-    private val benchmarkStore =
-        BenchmarkStoreGrpcService(
-            SaveBenchmarkUseCase(benchmarks, FixedTimeSource(9)),
-            ListBenchmarksUseCase(benchmarks),
-        )
 
     private val snapshot =
         universeSnapshot {
@@ -121,31 +100,5 @@ class StorageGrpcServicesTest {
             assertEquals(Status.Code.INVALID_ARGUMENT, semUniverso.status.code)
             assertEquals(Status.Code.INVALID_ARGUMENT, semCenario.status.code)
             assertEquals(Status.Code.DATA_LOSS, corrompido.status.code)
-        }
-
-    @Test
-    fun `deve gravar e listar benchmarks e recusar benchmark sem id`() =
-        runTest {
-            benchmarkStore.save(
-                benchmarkRun {
-                    benchmarkId = "b1"
-                    label = "N=2000"
-                    workers = 2
-                    bodies = 2_000
-                    ticks = 50
-                    avgTickMs = 120.0
-                    p95TickMs = 150.0
-                    avgComputeMs = 100.0
-                    avgOverheadMs = 20.0
-                },
-            )
-
-            val lista = benchmarkStore.list(Empty.getDefaultInstance())
-            val erro = assertFailsWith<StatusException> { benchmarkStore.save(benchmarkRun { label = "x" }) }
-
-            assertEquals(listOf("b1"), lista.runsList.map { it.benchmarkId })
-            assertEquals(9L, lista.runsList.single().createdAtMs)
-            assertEquals(20.0, lista.runsList.single().avgOverheadMs)
-            assertEquals(Status.Code.INVALID_ARGUMENT, erro.status.code)
         }
 }

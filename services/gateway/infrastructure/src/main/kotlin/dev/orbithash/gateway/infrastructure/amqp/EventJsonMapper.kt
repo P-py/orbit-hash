@@ -9,8 +9,8 @@ import tools.jackson.databind.json.JsonMapper
  * Converte os eventos do exchange `orbithash.events` nas mensagens JSON dos navegadores (`docs/04` §7.2).
  *
  * `cluster.view` vira `{"type":"cluster",…}`, `metrics.tick` vira `{"type":"metrics",…}` e os demais
- * eventos de domínio viram `{"type":"event","key":…,"tick":…,"data":{…}}`. Os eventos de benchmark ainda
- * não são repassados (fase 10): para eles o resultado é `null`.
+ * eventos de domínio viram `{"type":"event","key":…,"tick":…,"data":{…}}`. Um evento sem conteúdo
+ * conhecido não é repassado: para ele o resultado é `null`.
  */
 internal class EventJsonMapper(
     private val json: JsonMapper,

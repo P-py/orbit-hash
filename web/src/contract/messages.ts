@@ -1,5 +1,5 @@
 /** Situação do universo (`RunState` do contrato). */
-export type RunState = 'RUNNING' | 'PAUSED' | 'WAITING_FOR_WORKERS' | 'BENCHMARKING';
+export type RunState = 'RUNNING' | 'PAUSED' | 'WAITING_FOR_WORKERS';
 
 /**
  * Quadro de estado em "estrutura de arrays" (`docs/04` §7.2): o índice `i` é o mesmo corpo em todos os

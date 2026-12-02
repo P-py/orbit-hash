@@ -63,8 +63,6 @@ service UniverseControl {
   rpc GetClusterView(google.protobuf.Empty) returns (ClusterView);
   // Injeta uma falha (atraso ou queda) num worker.
   rpc InjectFault(InjectFaultRequest) returns (InjectFaultResponse);
-  // Inicia um benchmark; recusado se já houver outro em andamento.
-  rpc RunBenchmark(RunBenchmarkRequest) returns (RunBenchmarkResponse);
 }
 
 // Cenário a carregar, com tamanho e semente opcionais.
@@ -100,15 +98,3 @@ message InjectFaultResponse {
   string message = 2;
 }
 
-// Parâmetros de um benchmark.
-message RunBenchmarkRequest {
-  int32 body_count = 1;
-  int32 ticks = 2;
-  string label = 3;
-}
-
-// Resposta ao pedido de benchmark.
-message RunBenchmarkResponse {
-  bool accepted = 1;     // false se já houver benchmark em andamento
-  string benchmark_id = 2;
-}

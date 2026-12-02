@@ -1,7 +1,6 @@
 package dev.orbithash.gateway.infrastructure.amqp
 
 import dev.orbithash.contracts.v1.WorkerStatus
-import dev.orbithash.contracts.v1.benchmarkProgress
 import dev.orbithash.contracts.v1.clusterView
 import dev.orbithash.contracts.v1.commandApplied
 import dev.orbithash.contracts.v1.domainEvent
@@ -125,14 +124,11 @@ class DomainEventListenerTest {
     }
 
     @Test
-    fun `deve ignorar o evento quando o tipo ainda não é repassado aos navegadores`() {
+    fun `deve ignorar o evento sem conteúdo conhecido`() {
         assertNull(
             mapeador.toJson(
-                "benchmark.progress",
-                domainEvent {
-                    benchmarkProgress =
-                        benchmarkProgress { doneTicks = 3 }
-                },
+                "universe.desconhecido",
+                domainEvent { tick = 3 },
             ),
         )
     }

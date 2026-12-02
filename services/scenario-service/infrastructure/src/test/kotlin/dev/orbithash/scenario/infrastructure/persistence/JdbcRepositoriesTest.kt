@@ -2,16 +2,11 @@ package dev.orbithash.scenario.infrastructure.persistence
 
 import dev.orbithash.kernel.id.ScenarioId
 import dev.orbithash.kernel.id.UniverseId
-import dev.orbithash.scenario.application.benchmark.BenchmarkRun
 import dev.orbithash.scenario.application.checkpoint.Checkpoint
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -20,8 +15,6 @@ import kotlin.test.assertNull
 class JdbcRepositoriesTest {
     private val checkpointRows = mockk<CheckpointRows>(relaxUnitFun = true)
     private val checkpoints = JdbcCheckpointRepository(checkpointRows)
-    private val benchmarkRows = mockk<BenchmarkRows>()
-    private val benchmarks = JdbcBenchmarkRepository(benchmarkRows)
 
     @Test
     fun `deve gravar o checkpoint sem id e devolver o id dado pelo banco`() {
@@ -51,21 +44,5 @@ class JdbcRepositoriesTest {
         assertNull(checkpoints.findLatest(UniverseId("x")))
         assertEquals(listOf(1L, 3L), checkpoints.findIds(UniverseId("u")))
         verify { checkpointRows.deleteAllById(listOf(1L)) }
-    }
-
-    @Test
-    fun `deve gravar o benchmark com a data em UTC e rótulo vazio como nulo e ler de volta`() {
-        val quando = OffsetDateTime.of(2026, 12, 2, 12, 0, 0, 0, ZoneOffset.UTC)
-        every {
-            benchmarkRows.insert("b1", null, 2, 2_000, 50, 120.0, 150.0, 100.0, 20.0, quando)
-        } just runs
-        every { benchmarkRows.findAllOldestFirst() } returns
-            listOf(BenchmarkRow("b1", null, 2, 2_000, 50, 120.0, 150.0, 100.0, 20.0, quando))
-        val execucao =
-            BenchmarkRun("b1", " ", 2, 2_000, 50, 120.0, 150.0, 100.0, 20.0, quando.toInstant().toEpochMilli())
-
-        benchmarks.insert(execucao)
-
-        assertEquals(listOf(execucao.copy(label = "")), benchmarks.findAll())
     }
 }

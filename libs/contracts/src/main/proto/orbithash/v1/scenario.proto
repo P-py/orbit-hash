@@ -60,29 +60,3 @@ message LoadLatestResponse {
   UniverseSnapshot snapshot = 2;
 }
 
-// Armazenamento dos resultados de benchmark.
-service BenchmarkStore {
-  // Salva o resultado de um benchmark.
-  rpc Save(BenchmarkRun) returns (google.protobuf.Empty);
-  // Lista todos os resultados salvos.
-  rpc List(google.protobuf.Empty) returns (ListBenchmarksResponse);
-}
-
-// Resultado de um benchmark.
-message BenchmarkRun {
-  string benchmark_id = 1;
-  string label = 2;
-  int32 workers = 3;
-  int32 bodies = 4;
-  int32 ticks = 5;
-  double avg_tick_ms = 6;
-  double p95_tick_ms = 7;
-  double avg_compute_ms = 8;    // média do maior tempo de cálculo entre os workers em cada tick
-  double avg_overhead_ms = 9;   // avg_tick_ms - avg_compute_ms
-  int64 created_at_ms = 10;
-}
-
-// Lista de resultados de benchmark.
-message ListBenchmarksResponse {
-  repeated BenchmarkRun runs = 1;
-}

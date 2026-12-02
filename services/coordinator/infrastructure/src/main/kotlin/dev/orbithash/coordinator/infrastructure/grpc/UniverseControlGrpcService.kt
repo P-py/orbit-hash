@@ -5,12 +5,9 @@ import dev.orbithash.contracts.v1.ClusterView
 import dev.orbithash.contracts.v1.InjectFaultRequest
 import dev.orbithash.contracts.v1.InjectFaultResponse
 import dev.orbithash.contracts.v1.LoadScenarioRequest
-import dev.orbithash.contracts.v1.RunBenchmarkRequest
-import dev.orbithash.contracts.v1.RunBenchmarkResponse
 import dev.orbithash.contracts.v1.UniverseControlGrpcKt
 import dev.orbithash.contracts.v1.UniverseStatus
 import dev.orbithash.contracts.v1.injectFaultResponse
-import dev.orbithash.contracts.v1.runBenchmarkResponse
 import dev.orbithash.coordinator.application.control.ClusterViewQuery
 import dev.orbithash.coordinator.application.control.ControlUniverseUseCase
 import dev.orbithash.coordinator.application.control.Fault
@@ -70,13 +67,6 @@ internal class UniverseControlGrpcService(
             message = result.message
         }
     }
-
-    /** O modo benchmark entra numa fase posterior; até lá, os pedidos são recusados. */
-    override suspend fun runBenchmark(request: RunBenchmarkRequest): RunBenchmarkResponse =
-        runBenchmarkResponse {
-            accepted =
-                false
-        }
 
     private fun respond(status: DomainStatus?): UniverseStatus =
         status?.let(CoordinatorProtoMapper::toProto)
