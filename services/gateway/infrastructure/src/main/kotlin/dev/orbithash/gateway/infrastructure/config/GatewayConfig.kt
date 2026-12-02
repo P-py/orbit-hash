@@ -1,5 +1,6 @@
 package dev.orbithash.gateway.infrastructure.config
 
+import dev.orbithash.contracts.v1.ScenarioCatalogGrpc
 import dev.orbithash.contracts.v1.UniverseControlGrpc
 import dev.orbithash.gateway.application.command.CommandPublisherPort
 import dev.orbithash.gateway.application.command.HandleClientMessageUseCase
@@ -9,6 +10,7 @@ import dev.orbithash.gateway.infrastructure.amqp.EventJsonMapper
 import dev.orbithash.gateway.infrastructure.amqp.RabbitNames
 import dev.orbithash.gateway.infrastructure.amqp.StateFrameListener
 import dev.orbithash.gateway.infrastructure.grpc.CoordinatorClient
+import dev.orbithash.gateway.infrastructure.grpc.ScenarioClient
 import dev.orbithash.gateway.infrastructure.web.ClientMessageParser
 import dev.orbithash.gateway.infrastructure.web.GatewayWebSocketHandler
 import dev.orbithash.gateway.infrastructure.web.SessionHub
@@ -26,7 +28,7 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.grpc.client.GrpcChannelFactory
 import tools.jackson.databind.json.JsonMapper
 
-/** Montagem do gateway: filas e exchanges, comandos, eventos e cliente gRPC do coordenador. */
+/** Montagem do gateway: filas e exchanges, comandos, eventos e clientes gRPC do coordenador e do catálogo. */
 @Configuration
 @EnableConfigurationProperties(GatewayProperties::class)
 internal class GatewayConfig(
@@ -122,11 +124,19 @@ internal class GatewayConfig(
     fun coordinatorClient(channels: GrpcChannelFactory) =
         CoordinatorClient(UniverseControlGrpc.newBlockingStub(channels.createChannel(COORDINATOR_CHANNEL)))
 
+    /** Cliente gRPC do catálogo de cenários. */
+    @Bean
+    fun scenarioClient(channels: GrpcChannelFactory) =
+        ScenarioClient(ScenarioCatalogGrpc.newBlockingStub(channels.createChannel(SCENARIO_CHANNEL)))
+
     private companion object {
         const val STATE_QUEUE_MAX_LENGTH = 3
         const val EVENT_QUEUE_MAX_LENGTH = 500
 
         /** Canal configurado em `spring.grpc.client.channel.coordinator`. */
         const val COORDINATOR_CHANNEL = "coordinator"
+
+        /** Canal configurado em `spring.grpc.client.channel.scenario`. */
+        const val SCENARIO_CHANNEL = "scenario"
     }
 }

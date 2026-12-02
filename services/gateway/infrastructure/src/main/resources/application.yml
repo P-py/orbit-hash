@@ -9,6 +9,8 @@ spring:
       channel:
         coordinator:
           target: ${ORBITHASH_COORDINATOR_ADDRESS:localhost:9090}
+        scenario:
+          target: ${ORBITHASH_SCENARIO_ADDRESS:localhost:9091}
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: 5672

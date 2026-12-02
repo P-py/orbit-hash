@@ -4,10 +4,11 @@ import io.grpc.Status
 import io.grpc.StatusRuntimeException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
-/** Traduz os erros das chamadas gRPC em respostas JSON com o status HTTP adequado. */
+/** Traduz os erros dos pedidos e das chamadas gRPC em respostas JSON com o status HTTP adequado. */
 @RestControllerAdvice
 internal class ApiExceptionHandler {
     /**
@@ -25,10 +26,17 @@ internal class ApiExceptionHandler {
                 Status.Code.NOT_FOUND -> HttpStatus.NOT_FOUND to ErrorResponse("nao-encontrado", describe(e))
                 else ->
                     HttpStatus.SERVICE_UNAVAILABLE to
-                        ErrorResponse("servico-indisponivel", "O coordenador não respondeu ($code)")
+                        ErrorResponse("servico-indisponivel", "O serviço não respondeu ($code)")
             }
         return ResponseEntity.status(response.first).body(response.second)
     }
+
+    /** Corpo JSON ausente, malformado ou sem um campo obrigatório. */
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun onUnreadableBody(e: HttpMessageNotReadableException): ResponseEntity<ErrorResponse> =
+        ResponseEntity
+            .badRequest()
+            .body(ErrorResponse("pedido-invalido", "Corpo do pedido inválido ou incompleto"))
 
     private fun describe(e: StatusRuntimeException) = e.status.description ?: e.status.code.name
 }

@@ -2,21 +2,46 @@ package dev.orbithash.gateway.infrastructure.web
 
 import dev.orbithash.gateway.infrastructure.config.GatewayProperties
 import dev.orbithash.gateway.infrastructure.grpc.CoordinatorClient
+import dev.orbithash.gateway.infrastructure.grpc.ScenarioClient
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
-/** API REST de consulta do gateway (`docs/04` §7.1); só traduz e delega. */
+/** API REST do gateway (`docs/04` §7.1): consulta e controle do universo; só traduz e delega. */
 @RestController
 @RequestMapping("/api")
 internal class ApiController(
     private val coordinator: CoordinatorClient,
+    private val scenarios: ScenarioClient,
     private val hub: SessionHub,
     private val properties: GatewayProperties,
 ) {
     /** Situação do universo. */
     @GetMapping("/universe/status")
     fun status(): UniverseStatusResponse = UniverseStatusResponse.of(coordinator.status())
+
+    /** Cenários disponíveis. */
+    @GetMapping("/scenarios")
+    fun scenarios(): List<ScenarioResponse> = scenarios.list().map(ScenarioResponse::of)
+
+    /** Troca o universo, para todos os usuários, pelo estado inicial do cenário pedido. */
+    @PostMapping("/universe/scenario")
+    fun loadScenario(
+        @RequestBody request: LoadScenarioBody,
+    ): UniverseStatusResponse =
+        UniverseStatusResponse.of(
+            coordinator.loadScenario(request.scenarioId, request.bodyCount ?: 0, request.seed ?: 0L),
+        )
+
+    /** Pausa o universo. */
+    @PostMapping("/universe/pause")
+    fun pause(): UniverseStatusResponse = UniverseStatusResponse.of(coordinator.pause())
+
+    /** Retoma o universo. */
+    @PostMapping("/universe/resume")
+    fun resume(): UniverseStatusResponse = UniverseStatusResponse.of(coordinator.resume())
 
     /** Workers e anel de hash. */
     @GetMapping("/cluster")

@@ -1,6 +1,7 @@
 package dev.orbithash.gateway.infrastructure.web
 
 import dev.orbithash.contracts.v1.ClusterView
+import dev.orbithash.contracts.v1.ScenarioSummary
 import dev.orbithash.contracts.v1.UniverseStatus
 
 /** Situação do universo em JSON. */
@@ -72,6 +73,39 @@ internal data class ClusterResponse(
             )
     }
 }
+
+/** Cenário do catálogo em JSON. */
+internal data class ScenarioResponse(
+    val id: String,
+    val name: String,
+    val description: String,
+    val defaultBodyCount: Int,
+    val acceptsBodyCount: Boolean,
+) {
+    companion object {
+        /** Conversão da mensagem gRPC. */
+        fun of(summary: ScenarioSummary) =
+            ScenarioResponse(
+                summary.id,
+                summary.name,
+                summary.description,
+                summary.defaultBodyCount,
+                summary.acceptsBodyCount,
+            )
+    }
+}
+
+/**
+ * Pedido de carga de cenário em JSON.
+ *
+ * @property bodyCount ausente = padrão do cenário.
+ * @property seed ausente = semente padrão do cenário.
+ */
+internal data class LoadScenarioBody(
+    val scenarioId: String,
+    val bodyCount: Int? = null,
+    val seed: Long? = null,
+)
 
 /** Identificação do gateway em JSON. */
 internal data class GatewayResponse(
