@@ -18,4 +18,25 @@ fun interface TimeSource {
      * @return milissegundos desde a época Unix ou, em relógios de teste, desde uma origem arbitrária.
      */
     fun nowMillis(): Long
+
+    /**
+     * Instante de um relógio monotônico, em nanossegundos, para medir durações curtas (como o tempo de
+     * cálculo de um worker). Só a diferença entre duas leituras tem significado.
+     *
+     * O padrão deriva de [nowMillis], o que basta para relógios de teste.
+     */
+    fun nanoTime(): Long = nowMillis() * NANOS_PER_MILLI
+
+    /**
+     * Milissegundos de um relógio monotônico, derivados de [nanoTime].
+     *
+     * Use para medir intervalos e prazos (duração de tick, limite de quadros, prazo de heartbeat). O
+     * relógio de parede ([nowMillis]) pode dar saltos para trás ou para frente quando o sistema
+     * sincroniza a hora (comum no WSL 2), o que quebraria essas contas; ele só serve para carimbar datas.
+     */
+    fun monotonicMillis(): Long = nanoTime() / NANOS_PER_MILLI
+
+    private companion object {
+        const val NANOS_PER_MILLI = 1_000_000L
+    }
 }

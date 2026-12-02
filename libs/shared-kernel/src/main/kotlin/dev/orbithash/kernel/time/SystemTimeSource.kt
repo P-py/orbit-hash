@@ -10,4 +10,7 @@ package dev.orbithash.kernel.time
 object SystemTimeSource : TimeSource {
     /** Retorna `System.currentTimeMillis()`. */
     override fun nowMillis(): Long = System.currentTimeMillis()
+
+    /** Retorna `System.nanoTime()`, que é monotônico (não volta no tempo se o relógio do sistema for ajustado). */
+    override fun nanoTime(): Long = System.nanoTime()
 }
