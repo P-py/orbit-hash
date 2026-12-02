@@ -1,0 +1,5 @@
+plugins { id("orbithash.kotlin-library") }
+
+dependencies {
+    api(project(":libs:shared-kernel"))
+}
