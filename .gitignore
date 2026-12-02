@@ -1,0 +1,12 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.kotlin/
+.venv/
+__pycache__/
+presentation/media/
+presentation/slides/
+*.log
+.env
