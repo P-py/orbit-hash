@@ -23,6 +23,9 @@ class UniverseRuntime {
     /** Resumo mais recente, ou `null` se ainda não há universo carregado. */
     fun summary(): UniverseSummary? = latest.get()
 
+    /** Tick mais recente, sem esperar o tick em andamento; 0 se ainda não há universo. */
+    fun currentTick(): Long = latest.get()?.tick ?: 0
+
     /**
      * Executa [block] com acesso exclusivo ao universo.
      *
