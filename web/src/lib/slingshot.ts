@@ -42,6 +42,19 @@ export const TOOLS: Record<ToolId, Tool> = {
   PUSH: { label: 'Empurrar', shortcut: 'G', kind: null, massRange: null },
 };
 
+const HELP = {
+  SELECT: 'Clique num corpo para ver as informações e a órbita prevista. Esc fecha.',
+  PUSH: 'Clique num corpo e arraste: a seta é o empurrão (variação de velocidade).',
+  SPAWN:
+    'Pressione onde o corpo vai nascer e arraste: a seta é a velocidade inicial. Cem pixels de seta dão a ' +
+    'velocidade de uma órbita circular naquele ponto (sem estrela, cem pixels por unidade de tempo).',
+};
+
+/** Explicação curta de como usar a ferramenta. */
+export function toolHelp(toolId: ToolId): string {
+  return toolId === 'SELECT' || toolId === 'PUSH' ? HELP[toolId] : HELP.SPAWN;
+}
+
 /**
  * Massa escolhida no slider, interpolada em escala logarítmica dentro da faixa da ferramenta.
  *

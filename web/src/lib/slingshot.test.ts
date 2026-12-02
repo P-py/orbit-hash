@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { frameOf, SOLAR_G, SUN } from '../test/frames.ts';
-import { clampLength, dragVelocity, impulseCommand, massFor, spawnCommand, spawnProbe, TOOLS } from './slingshot.ts';
+import { clampLength, dragVelocity, impulseCommand, massFor, spawnCommand, spawnProbe, toolHelp, TOOLS } from './slingshot.ts';
 
 const view = { width: 800, height: 600 };
 const camera = { cx: 0, cy: 0, scale: 100 };
@@ -64,5 +64,11 @@ describe('estilingue', () => {
     expect(forte).toMatchObject({ type: 'impulse', bodyId: 'earth' });
     expect(forte && forte.type === 'impulse' && Math.hypot(forte.dvx, forte.dvy)).toBeCloseTo(50, 9);
     expect(curto).toBeNull();
+  });
+
+  it('deve explicar o estilingue para todas as ferramentas de criação', () => {
+    expect(toolHelp('PLANET')).toBe(toolHelp('BLACK_HOLE'));
+    expect(toolHelp('PUSH')).toContain('empurrão');
+    expect(toolHelp('SELECT')).toContain('órbita prevista');
   });
 });

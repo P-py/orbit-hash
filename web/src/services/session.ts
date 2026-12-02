@@ -1,0 +1,120 @@
+import { notifications } from '@mantine/notifications';
+import type { ClientMessage, ServerMessage, StateFrame } from '../contract/messages.ts';
+import { describeBody, unitsFor } from '../lib/body-info.ts';
+import { describeEvent } from '../lib/events.ts';
+import { acceptFrame } from '../lib/frames.ts';
+import { analyzeBody } from '../lib/orbit.ts';
+import { clearTrails, recordFrame } from '../lib/trails.ts';
+import { live, reframe } from '../state/live.ts';
+import { useUi } from '../state/ui.ts';
+import { type Connection, connect } from './connection.ts';
+
+/** Sem quadros há mais que isso, a barra superior mostra "sem quadros recentes". */
+const STALE_AFTER_MS = 3000;
+
+let connection: Connection | null = null;
+
+/** Mostra um aviso discreto. */
+export function notify(message: string, color = 'gray'): void {
+  notifications.show({ message, color, autoClose: 3000 });
+}
+
+/** Envia uma mensagem ao gateway, avisando quando não há conexão. */
+export function send(message: ClientMessage): void {
+  if (!connection?.send(message)) notify('Sem conexão com o gateway', 'red');
+}
+
+/** Envia o apelido atual ao gateway (necessário antes de qualquer comando). */
+export function sendHello(): void {
+  const nickname = useUi.getState().nickname.trim();
+  if (nickname) send({ type: 'hello', nickname });
+}
+
+/** Pede a remoção do corpo selecionado. */
+export function removeSelected(): void {
+  const { selectedId } = useUi.getState();
+  if (selectedId !== null) send({ type: 'remove', bodyId: selectedId });
+}
+
+/** Recalcula a órbita do corpo selecionado no quadro atual; desmarca se ele sumiu. */
+export function refreshAnalysis(): void {
+  const { selectedId, select } = useUi.getState();
+  const index = selectedId === null ? undefined : live.buffer.current?.indexById.get(selectedId);
+  if (index === undefined) {
+    live.analysis = null;
+    if (selectedId !== null) select(null);
+    return;
+  }
+  live.analysis = analyzeBody(live.buffer.current!.frame, index);
+}
+
+function onFrame(frame: StateFrame) {
+  if (acceptFrame(live.buffer, frame, performance.now())) {
+    live.framed = false;
+    clearTrails(live.trails);
+  }
+  recordFrame(live.trails, frame);
+  refreshAnalysis();
+  if (!live.framed) reframe();
+}
+
+function onMessage(message: ServerMessage) {
+  const ui = useUi.getState();
+  switch (message.type) {
+    case 'welcome':
+      ui.setConnection('aberta', message.gatewayId);
+      sendHello();
+      break;
+    case 'state':
+      onFrame(message);
+      break;
+    case 'event':
+      ui.addEvent(message, describeEvent(message));
+      if (message.key === 'universe.scenario-loaded') {
+        ui.select(null);
+        ui.setScenario(String(message.data.scenarioId));
+      }
+      break;
+    case 'error':
+      notify(message.message, 'orange');
+      break;
+    default:
+      break;
+  }
+}
+
+/**
+ * Resume o quadro atual e o corpo selecionado para os componentes React; chamado algumas vezes por
+ * segundo, e não a cada quadro.
+ */
+export function publishSummary(now: number): void {
+  const current = live.buffer.current;
+  const ui = useUi.getState();
+  if (!current) return;
+  const { frame } = current;
+  const stale = now - current.receivedAt > STALE_AFTER_MS;
+  const summary = { tick: frame.tick, simTime: frame.simTime, bodyCount: frame.ids.length, runState: stale ? null : frame.state };
+  const card = live.analysis ? describeBody(frame, live.analysis, unitsFor(ui.scenarioId)) : null;
+  ui.setSummary(summary, card);
+}
+
+/**
+ * Abre a sessão com o gateway que serviu a página.
+ *
+ * @returns função que fecha a sessão.
+ */
+export function startSession(): () => void {
+  const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+  connection = connect(`${scheme}://${location.host}/ws`, onMessage, (status) => useUi.getState().setConnection(status));
+  return () => {
+    connection?.close();
+    connection = null;
+  };
+}
+
+/** Seleciona um corpo (ou nenhum) e atualiza na hora a órbita desenhada e o cartão. */
+export function selectBody(bodyId: string | null): void {
+  useUi.getState().select(bodyId);
+  refreshAnalysis();
+  publishSummary(performance.now());
+}
