@@ -39,7 +39,11 @@ internal class ForceCalculatorGrpcService(
         return WorkerProtoMapper.toResponse(request, identity.workerId, output)
     }
 
-    /** @throws StatusException com `INVALID_ARGUMENT` se o atraso estiver fora de `0..3000` ms. */
+    /**
+     * Define o atraso artificial aplicado antes de cada cálculo (injeção de lentidão).
+     *
+     * @throws StatusException com `INVALID_ARGUMENT` se o atraso estiver fora de `0..3000` ms.
+     */
     override suspend fun setArtificialDelay(request: SetArtificialDelayRequest): Empty {
         try {
             chaos.setDelay(request.delayMs)

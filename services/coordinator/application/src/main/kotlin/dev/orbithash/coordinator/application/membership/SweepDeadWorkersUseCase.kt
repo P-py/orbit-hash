@@ -20,7 +20,11 @@ class SweepDeadWorkersUseCase(
     private val runtime: UniverseRuntime,
     private val time: TimeSource,
 ) {
-    /** @return os workers removidos nesta varredura. */
+    /**
+     * Remove os workers sem heartbeat dentro do prazo e publica a saída de cada um.
+     *
+     * @return os workers removidos nesta varredura.
+     */
     fun execute(): List<WorkerDeparture> {
         val departures = registry.sweep(time.monotonicMillis())
         departures.forEach { events.publish(CoordinatorEvent.WorkerLeft(runtime.currentTick(), it)) }

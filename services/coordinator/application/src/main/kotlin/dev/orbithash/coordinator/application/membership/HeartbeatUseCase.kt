@@ -9,7 +9,11 @@ class HeartbeatUseCase(
     private val registry: WorkerRegistry,
     private val time: TimeSource,
 ) {
-    /** @return `false` se o coordenador não conhece o worker; ele deve se registrar de novo. */
+    /**
+     * Renova o prazo do worker.
+     *
+     * @return `false` se o coordenador não conhece o worker; ele deve se registrar de novo.
+     */
     fun execute(
         id: WorkerId,
         incarnation: String,

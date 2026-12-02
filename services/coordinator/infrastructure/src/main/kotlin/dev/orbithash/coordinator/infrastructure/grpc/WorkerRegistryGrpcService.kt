@@ -26,7 +26,11 @@ internal class WorkerRegistryGrpcService(
 ) : WorkerRegistryGrpcKt.WorkerRegistryCoroutineImplBase() {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    /** @throws StatusException com `INVALID_ARGUMENT` se id, host ou porta forem inválidos. */
+    /**
+     * Registra o worker no anel.
+     *
+     * @throws StatusException com `INVALID_ARGUMENT` se id, host ou porta forem inválidos.
+     */
     override suspend fun register(request: RegisterWorkerRequest): RegisterWorkerResponse {
         val (id, address) =
             validated { WorkerId(request.workerId) to WorkerAddress(request.host, request.port) }

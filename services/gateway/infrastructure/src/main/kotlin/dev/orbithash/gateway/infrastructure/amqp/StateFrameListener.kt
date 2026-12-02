@@ -16,7 +16,11 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener
 internal class StateFrameListener(
     private val hub: SessionHub,
 ) {
-    /** @throws AmqpRejectAndDontRequeueException se a mensagem não for um `StateFrame` válido. */
+    /**
+     * Converte o quadro em JSON e o difunde para os navegadores conectados.
+     *
+     * @throws AmqpRejectAndDontRequeueException se a mensagem não for um `StateFrame` válido.
+     */
     @RabbitListener(queues = ["#{stateQueue.name}"])
     fun onFrame(body: ByteArray) {
         val frame =

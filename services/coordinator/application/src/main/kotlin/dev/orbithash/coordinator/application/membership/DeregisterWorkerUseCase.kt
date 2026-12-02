@@ -12,7 +12,11 @@ class DeregisterWorkerUseCase(
     private val events: EventPublisherPort,
     private val runtime: UniverseRuntime,
 ) {
-    /** @return `false` se o worker não estava registrado com essa incarnation. */
+    /**
+     * Remove o worker do anel e publica a saída por desligamento.
+     *
+     * @return `false` se o worker não estava registrado com essa incarnation.
+     */
     fun execute(
         id: WorkerId,
         incarnation: String,

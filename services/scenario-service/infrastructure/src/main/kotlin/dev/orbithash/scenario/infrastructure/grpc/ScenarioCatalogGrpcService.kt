@@ -25,7 +25,11 @@ internal class ScenarioCatalogGrpcService(
     override suspend fun listScenarios(request: Empty): ListScenariosResponse =
         ScenarioProtoMapper.toProto(listScenarios.execute())
 
-    /** @throws StatusException com `NOT_FOUND` se o cenário não existir, ou `INVALID_ARGUMENT` se o id vier vazio. */
+    /**
+     * Gera o estado inicial do cenário pedido.
+     *
+     * @throws StatusException com `NOT_FOUND` se o cenário não existir, ou `INVALID_ARGUMENT` se o id vier vazio.
+     */
     override suspend fun buildScenario(request: BuildScenarioRequest): UniverseSnapshot {
         if (request.scenarioId.isBlank()) {
             throw StatusException(
