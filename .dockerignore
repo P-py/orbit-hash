@@ -8,3 +8,6 @@
 presentation
 docs
 *.zip
+web/node_modules
+web/dist
+web/coverage
