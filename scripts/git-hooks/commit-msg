@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Valida a primeira linha da mensagem: :<gitmoji>: <tipo>(<escopo>): <descrição>
+# O gitmoji é escrito como código (ex.: :sparkles:), nunca como emoji Unicode.
+set -euo pipefail
+
+first_line="$(head -n1 "$1")"
+
+# Mensagens geradas pelo próprio git durante rebase/autosquash são aceitas.
+if [[ "$first_line" =~ ^(fixup!|squash!|amend!) ]]; then
+  exit 0
+fi
+
+gitmojis='tada|sparkles|lipstick|card_file_box|goal_net|loud_sound|bug|ambulance|memo|art|recycle|truck'
+gitmojis+='|building_construction|label|fire|zap|white_check_mark|test_tube|package|hammer|heavy_plus_sign'
+gitmojis+='|heavy_minus_sign|arrow_up|arrow_down|bricks|wrench|see_no_evil|construction_worker|bookmark|boom|rewind'
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+scopes='repo|build|kernel|physics|contracts|coordinator|worker|scenario|detector|gateway|web|docker|scripts|docs|presentation'
+pattern="^:(${gitmojis}): (${types})(\((${scopes})\))?!?: [^A-Z ].*[^. ]$"
+
+# O limite de 72 caracteres vale para o texto depois do código do gitmoji.
+description="${first_line#* }"
+
+if [[ ! "$first_line" =~ $pattern || ${#description} -gt 72 ]]; then
+  echo "✖ Mensagem de commit inválida: \"$first_line\"" >&2
+  echo "  Formato: :<gitmoji>: <tipo>(<escopo>): <descrição em inglês, minúsculas, sem ponto final>" >&2
+  echo "  Exemplo: :sparkles: feat(coordinator): add consistent hash ring" >&2
+  echo "  Veja docs/08-padroes-de-desenvolvimento.md, seção 2." >&2
+  exit 1
+fi
