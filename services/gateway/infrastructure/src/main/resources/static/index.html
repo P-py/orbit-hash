@@ -14,11 +14,33 @@
     <span class="metric">tick <strong id="tick">—</strong></span>
     <span class="metric">t = <strong id="sim-time">—</strong></span>
     <span class="metric"><strong id="body-count">—</strong> corpos</span>
+    <label class="nickname">Apelido <input id="nickname" maxlength="24" autocomplete="off" spellcheck="false"></label>
   </header>
-  <main class="stage">
-    <canvas id="universe" aria-label="Universo simulado"></canvas>
-    <p class="hint">Roda do mouse: zoom · botão direito ou do meio: mover · F: reenquadrar</p>
-  </main>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Ferramentas</h2>
+      <fieldset class="tools" id="tools">
+        <label><input type="radio" name="tool" value="PLANET" checked> Planeta</label>
+        <label><input type="radio" name="tool" value="STAR"> Estrela</label>
+        <label><input type="radio" name="tool" value="ASTEROID"> Asteroide</label>
+        <label><input type="radio" name="tool" value="BLACK_HOLE"> Buraco negro</label>
+        <label><input type="radio" name="tool" value="PUSH"> Empurrar</label>
+      </fieldset>
+      <label class="mass" for="mass">Massa</label>
+      <input id="mass" type="range" min="0" max="1000" value="500">
+      <p class="mass-value" id="mass-value">—</p>
+      <p class="help" id="tool-help"></p>
+    </aside>
+    <main class="stage">
+      <canvas id="universe" aria-label="Universo simulado"></canvas>
+      <p class="notice" id="notice" role="status"></p>
+      <p class="hint">Botão esquerdo: ferramenta · roda: zoom · botão direito ou do meio: mover · F: reenquadrar</p>
+    </main>
+    <aside class="sidebar right">
+      <h2>Eventos</h2>
+      <ol class="events" id="events"></ol>
+    </aside>
+  </div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -26,6 +26,12 @@ body {
   flex-direction: column;
 }
 
+.layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .topbar {
   display: flex;
   align-items: center;
@@ -74,9 +80,119 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.nickname {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.nickname input {
+  width: 160px;
+  padding: 3px 8px;
+  border: 1px solid #2b355a;
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 200px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid #222b45;
+}
+
+.sidebar.right {
+  width: 300px;
+  border-right: none;
+  border-left: 1px solid #222b45;
+}
+
+.sidebar h2 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.mass {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+#mass {
+  width: 100%;
+}
+
+#mass:disabled {
+  opacity: 0.4;
+}
+
+.mass-value {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.help {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.events li {
+  display: flex;
+  gap: 8px;
+}
+
+.events li.muted {
+  color: var(--muted);
+}
+
+.events time {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .stage {
   position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -85,6 +201,24 @@ body {
   width: 100%;
   height: 100%;
   cursor: crosshair;
+}
+
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: 36px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #1c2440;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.notice.visible {
+  opacity: 1;
 }
 
 .hint {

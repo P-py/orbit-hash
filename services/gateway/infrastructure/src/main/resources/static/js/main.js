@@ -2,24 +2,39 @@ import { connect } from './connection.js';
 import { acceptFrame, createStore } from './store.js';
 import { createCamera, fit, pan, zoomAt } from './camera.js';
 import { render } from './renderer.js';
+import { createToolController, TOOLS } from './tools.js';
+import { createEventsFeed } from './events-feed.js';
 
 const ZOOM_STEP = 1.15;
 const STALE_AFTER_MS = 3000;
+const NOTICE_MS = 2500;
+const NICKNAME_KEY = 'orbithash.nickname';
 const STATE_LABELS = {
   RUNNING: 'rodando',
   PAUSED: 'pausado',
   WAITING_FOR_WORKERS: 'sem workers',
   BENCHMARKING: 'benchmark',
 };
+const TOOL_HELP = {
+  PUSH: 'Clique num corpo e arraste: a seta é o empurrão (variação de velocidade).',
+  SPAWN: 'Pressione onde o corpo vai nascer e arraste: a seta é a velocidade inicial. ' +
+    'Cem pixels de seta dão a velocidade de uma órbita circular naquele ponto.',
+};
 
 const canvas = document.getElementById('universe');
 const context = canvas.getContext('2d');
+const nicknameInput = document.getElementById('nickname');
+const massInput = document.getElementById('mass');
+const noticeElement = document.getElementById('notice');
 const store = createStore();
 const camera = createCamera();
 const number = new Intl.NumberFormat('pt-BR');
 const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const feed = createEventsFeed(document.getElementById('events'));
 let framed = false;
 let drag = null;
+let noticeTimer = null;
+let connection = null;
 
 function size() {
   return { width: canvas.clientWidth, height: canvas.clientHeight };
@@ -40,15 +55,46 @@ function reframe() {
   fit(camera, frame.x, frame.y, frame.m, width, height);
 }
 
+function notify(text) {
+  noticeElement.textContent = text;
+  noticeElement.classList.add('visible');
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => noticeElement.classList.remove('visible'), NOTICE_MS);
+}
+
+function send(message) {
+  if (!connection.send(message)) notify('Sem conexão com o gateway');
+}
+
+function sendHello() {
+  const nickname = nicknameInput.value.trim();
+  if (nickname) send({ type: 'hello', nickname });
+}
+
+const tools = createToolController({ store, camera, size, send, notify });
+
+function updateToolPanel() {
+  const relative = tools.relativeMass();
+  massInput.disabled = relative === null;
+  document.getElementById('mass-value').textContent =
+    relative === null ? '—' : `${relative.toExponential(1).replace('.', ',')} × estrela principal`;
+  document.getElementById('tool-help').textContent = tools.state.toolId === 'PUSH' ? TOOL_HELP.PUSH : TOOL_HELP.SPAWN;
+}
+
 function onMessage(message) {
   if (message.type === 'welcome') {
     store.gatewayId = message.gatewayId;
+    sendHello();
   } else if (message.type === 'state') {
     acceptFrame(store, message, performance.now());
     if (!framed) {
       reframe();
       framed = true;
     }
+  } else if (message.type === 'event') {
+    feed.add(message);
+  } else if (message.type === 'error') {
+    notify(message.message);
   }
 }
 
@@ -74,6 +120,7 @@ function updateTopbar(now) {
 function loop(now) {
   const { width, height } = size();
   render(context, store, camera, width, height, now);
+  tools.draw(context, width, height, now);
   updateTopbar(now);
   requestAnimationFrame(loop);
 }
@@ -86,30 +133,62 @@ canvas.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 canvas.addEventListener('pointerdown', (event) => {
+  if (event.button === 0) {
+    if (tools.pointerDown(event.offsetX, event.offsetY, performance.now())) canvas.setPointerCapture(event.pointerId);
+    return;
+  }
   if (event.button !== 1 && event.button !== 2) return;
   drag = { x: event.clientX, y: event.clientY };
   canvas.setPointerCapture(event.pointerId);
 });
 
 canvas.addEventListener('pointermove', (event) => {
+  tools.pointerMove(event.offsetX, event.offsetY);
   if (!drag) return;
   pan(camera, event.clientX - drag.x, event.clientY - drag.y);
   drag = { x: event.clientX, y: event.clientY };
 });
 
-canvas.addEventListener('pointerup', () => {
+canvas.addEventListener('pointerup', (event) => {
+  if (event.button === 0) tools.pointerUp(event.offsetX, event.offsetY);
+  else drag = null;
+});
+
+canvas.addEventListener('pointercancel', () => {
+  tools.cancel();
   drag = null;
 });
 
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
 window.addEventListener('keydown', (event) => {
+  if (event.target === nicknameInput) return;
   if (event.key === 'f' || event.key === 'F') reframe();
+  if (event.key === 'Escape') tools.cancel();
+});
+
+document.getElementById('tools').addEventListener('change', (event) => {
+  if (!(event.target.value in TOOLS)) return;
+  tools.state.toolId = event.target.value;
+  updateToolPanel();
+});
+
+massInput.addEventListener('input', () => {
+  tools.state.slider = Number(massInput.value) / Number(massInput.max);
+  updateToolPanel();
+});
+
+nicknameInput.addEventListener('change', () => {
+  localStorage.setItem(NICKNAME_KEY, nicknameInput.value.trim());
+  sendHello();
 });
 
 window.addEventListener('resize', resize);
 
+nicknameInput.value = localStorage.getItem(NICKNAME_KEY) || `Visitante ${Math.floor(100 + Math.random() * 900)}`;
+tools.state.slider = Number(massInput.value) / Number(massInput.max);
+updateToolPanel();
 resize();
 const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-connect({ url: `${scheme}://${location.host}/ws`, onMessage, onStatus });
+connection = connect({ url: `${scheme}://${location.host}/ws`, onMessage, onStatus });
 requestAnimationFrame(loop);
