@@ -4,6 +4,7 @@ import dev.orbithash.contracts.v1.BodyKind
 import dev.orbithash.contracts.v1.RunState
 import dev.orbithash.contracts.v1.physicsParams
 import dev.orbithash.contracts.v1.stateFrame
+import dev.orbithash.gateway.application.StalenessMonitor
 import dev.orbithash.gateway.infrastructure.web.SessionHub
 import io.mockk.every
 import io.mockk.mockk
@@ -15,6 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class StateFrameListenerTest {
+    private val monitor = mockk<StalenessMonitor>(relaxed = true)
+
     private val quadro =
         stateFrame {
             tick = 42
@@ -53,7 +56,7 @@ class StateFrameListenerTest {
         val hub = mockk<SessionHub>(relaxed = true)
         every { hub.size() } returns 2
 
-        StateFrameListener(hub).onFrame(quadro.toByteArray())
+        StateFrameListener(hub, monitor).onFrame(quadro.toByteArray())
 
         verify {
             hub.broadcast(
@@ -70,7 +73,7 @@ class StateFrameListenerTest {
         val hub = mockk<SessionHub>(relaxed = true)
         every { hub.size() } returns 0
 
-        StateFrameListener(hub).onFrame(quadro.toByteArray())
+        StateFrameListener(hub, monitor).onFrame(quadro.toByteArray())
 
         verify(exactly = 0) { hub.broadcast(any()) }
     }
@@ -78,7 +81,7 @@ class StateFrameListenerTest {
     @Test
     fun `deve rejeitar sem reenfileirar quando a mensagem não é um quadro válido`() {
         assertFailsWith<AmqpRejectAndDontRequeueException> {
-            StateFrameListener(mockk(relaxed = true)).onFrame(byteArrayOf(0x0A, 0x7F))
+            StateFrameListener(mockk(relaxed = true), monitor).onFrame(byteArrayOf(0x0A, 0x7F))
         }
     }
 }

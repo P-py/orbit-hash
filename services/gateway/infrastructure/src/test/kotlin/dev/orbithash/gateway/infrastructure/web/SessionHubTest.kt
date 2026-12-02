@@ -1,5 +1,7 @@
 package dev.orbithash.gateway.infrastructure.web
 
+import dev.orbithash.gateway.application.StalenessMonitor
+import dev.orbithash.kernel.time.FixedTimeSource
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -45,7 +47,15 @@ class SessionHubTest {
     fun `deve saudar o navegador e registrá-lo quando a conexão abre e removê-lo quando fecha`() {
         val sessao = sessao("s1")
         val json = JsonMapper()
-        val handler = GatewayWebSocketHandler(hub, "gateway-1", ClientMessageParser(json), mockk(relaxed = true), json)
+        val handler =
+            GatewayWebSocketHandler(
+                hub,
+                "gateway-1",
+                ClientMessageParser(json),
+                mockk(relaxed = true),
+                json,
+                StalenessMonitor(FixedTimeSource()),
+            )
 
         handler.afterConnectionEstablished(sessao)
         val conectadas = hub.size()

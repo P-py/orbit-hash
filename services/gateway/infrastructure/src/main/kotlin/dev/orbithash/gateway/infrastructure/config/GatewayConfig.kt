@@ -2,6 +2,7 @@ package dev.orbithash.gateway.infrastructure.config
 
 import dev.orbithash.contracts.v1.ScenarioCatalogGrpc
 import dev.orbithash.contracts.v1.UniverseControlGrpc
+import dev.orbithash.gateway.application.StalenessMonitor
 import dev.orbithash.gateway.application.command.CommandPublisherPort
 import dev.orbithash.gateway.application.command.HandleClientMessageUseCase
 import dev.orbithash.gateway.infrastructure.amqp.AmqpCommandPublisher
@@ -11,6 +12,7 @@ import dev.orbithash.gateway.infrastructure.amqp.RabbitNames
 import dev.orbithash.gateway.infrastructure.amqp.StateFrameListener
 import dev.orbithash.gateway.infrastructure.grpc.CoordinatorClient
 import dev.orbithash.gateway.infrastructure.grpc.ScenarioClient
+import dev.orbithash.gateway.infrastructure.runtime.StalenessLoop
 import dev.orbithash.gateway.infrastructure.web.ClientMessageParser
 import dev.orbithash.gateway.infrastructure.web.GatewayWebSocketHandler
 import dev.orbithash.gateway.infrastructure.web.SessionHub
@@ -27,6 +29,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.grpc.client.GrpcChannelFactory
 import tools.jackson.databind.json.JsonMapper
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Montagem do gateway: filas e exchanges, comandos, eventos e clientes gRPC do coordenador e do catálogo. */
 @Configuration
@@ -38,13 +41,25 @@ internal class GatewayConfig(
     @Bean
     fun sessionHub() = SessionHub()
 
+    /** Percepção da queda do coordenador pela falta de quadros. */
+    @Bean
+    fun stalenessMonitor() = StalenessMonitor(SystemTimeSource)
+
+    /** Aviso aos navegadores quando o coordenador para de publicar ou volta. */
+    @Bean
+    fun stalenessLoop(
+        monitor: StalenessMonitor,
+        hub: SessionHub,
+    ) = StalenessLoop(monitor, hub, STALENESS_CHECK_INTERVAL)
+
     /** Tratamento das conexões em `/ws`. */
     @Bean
     fun gatewayWebSocketHandler(
         hub: SessionHub,
         messages: HandleClientMessageUseCase,
         json: JsonMapper,
-    ) = GatewayWebSocketHandler(hub, properties.id, ClientMessageParser(json), messages, json)
+        monitor: StalenessMonitor,
+    ) = GatewayWebSocketHandler(hub, properties.id, ClientMessageParser(json), messages, json, monitor)
 
     /** Validação, limite de taxa e publicação dos comandos dos navegadores. */
     @Bean
@@ -110,7 +125,10 @@ internal class GatewayConfig(
 
     /** Consumidor dos quadros de estado. */
     @Bean
-    fun stateFrameListener(hub: SessionHub) = StateFrameListener(hub)
+    fun stateFrameListener(
+        hub: SessionHub,
+        monitor: StalenessMonitor,
+    ) = StateFrameListener(hub, monitor)
 
     /** Consumidor dos eventos de domínio. */
     @Bean
@@ -132,6 +150,9 @@ internal class GatewayConfig(
     private companion object {
         const val STATE_QUEUE_MAX_LENGTH = 3
         const val EVENT_QUEUE_MAX_LENGTH = 500
+
+        /** Com 2 s de limite, o aviso chega aos navegadores entre 2 e 2,5 s depois do último quadro. */
+        val STALENESS_CHECK_INTERVAL = 500.milliseconds
 
         /** Canal configurado em `spring.grpc.client.channel.coordinator`. */
         const val COORDINATOR_CHANNEL = "coordinator"

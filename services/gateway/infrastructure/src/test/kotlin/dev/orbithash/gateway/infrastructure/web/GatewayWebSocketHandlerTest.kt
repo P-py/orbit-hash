@@ -1,9 +1,11 @@
 package dev.orbithash.gateway.infrastructure.web
 
+import dev.orbithash.gateway.application.StalenessMonitor
 import dev.orbithash.gateway.application.command.ClientCommand
 import dev.orbithash.gateway.application.command.ClientMessage
 import dev.orbithash.gateway.application.command.HandleClientMessageUseCase
 import dev.orbithash.gateway.application.command.MessageReply
+import dev.orbithash.kernel.time.FixedTimeSource
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -17,7 +19,9 @@ class GatewayWebSocketHandlerTest {
     private val hub = mockk<SessionHub>(relaxed = true)
     private val casoDeUso = mockk<HandleClientMessageUseCase>(relaxed = true)
     private val json = JsonMapper()
-    private val handler = GatewayWebSocketHandler(hub, "gateway-1", ClientMessageParser(json), casoDeUso, json)
+    private val relogio = FixedTimeSource()
+    private val monitor = StalenessMonitor(relogio)
+    private val handler = GatewayWebSocketHandler(hub, "gateway-1", ClientMessageParser(json), casoDeUso, json, monitor)
     private val sessao = mockk<WebSocketSession> { every { id } returns "s1" }
 
     @Test
@@ -45,6 +49,17 @@ class GatewayWebSocketHandlerTest {
 
         verify { hub.send("s1", """{"type":"error","message":"Mensagem inválida: tipo desconhecido: teleport"}""") }
         verify(exactly = 0) { casoDeUso.execute(any(), any()) }
+    }
+
+    @Test
+    fun `deve saudar a sessão nova e avisar só se o coordenador estiver indisponível`() {
+        handler.afterConnectionEstablished(sessao)
+        relogio.advanceBy(2_100)
+        monitor.check()
+        handler.afterConnectionEstablished(sessao)
+
+        verify(exactly = 2) { hub.send("s1", """{"type":"welcome","gatewayId":"gateway-1","sessionId":"s1"}""") }
+        verify(exactly = 1) { hub.send("s1", """{"type":"coordinator","available":false}""") }
     }
 
     @Test
