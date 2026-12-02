@@ -4,6 +4,7 @@ import dev.orbithash.gateway.infrastructure.config.GatewayProperties
 import dev.orbithash.gateway.infrastructure.grpc.CoordinatorClient
 import dev.orbithash.gateway.infrastructure.grpc.ScenarioClient
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -47,7 +48,34 @@ internal class ApiController(
     @GetMapping("/cluster")
     fun cluster(): ClusterResponse = ClusterResponse.of(coordinator.clusterView())
 
+    /**
+     * Deixa um worker lento: atraso artificial antes de cada cálculo.
+     *
+     * @throws InvalidRequestException se `delayMs` faltar ou estiver fora de 0 a 3000.
+     */
+    @PostMapping("/chaos/workers/{workerId}/delay")
+    fun delayWorker(
+        @PathVariable workerId: String,
+        @RequestBody request: DelayBody,
+    ): FaultResponse {
+        val delayMs = request.delayMs
+        if (delayMs == null || delayMs !in VALID_DELAY) {
+            throw InvalidRequestException("O atraso deve ir de 0 a 3000 ms")
+        }
+        return FaultResponse.of(coordinator.setWorkerDelay(workerId, delayMs))
+    }
+
+    /** Derruba um worker; os corpos dele passam para os demais. */
+    @PostMapping("/chaos/workers/{workerId}/crash")
+    fun crashWorker(
+        @PathVariable workerId: String,
+    ): FaultResponse = FaultResponse.of(coordinator.crashWorker(workerId))
+
     /** Identificação deste gateway. */
     @GetMapping("/gateway")
     fun gateway(): GatewayResponse = GatewayResponse(properties.id, hub.size())
+
+    private companion object {
+        val VALID_DELAY = 0..3_000
+    }
 }

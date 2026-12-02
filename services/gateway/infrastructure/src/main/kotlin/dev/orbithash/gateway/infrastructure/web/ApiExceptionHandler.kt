@@ -38,5 +38,10 @@ internal class ApiExceptionHandler {
             .badRequest()
             .body(ErrorResponse("pedido-invalido", "Corpo do pedido inválido ou incompleto"))
 
+    /** Valor fora das regras do contrato, como um atraso maior que 3000 ms. */
+    @ExceptionHandler(InvalidRequestException::class)
+    fun onInvalidRequest(e: InvalidRequestException): ResponseEntity<ErrorResponse> =
+        ResponseEntity.badRequest().body(ErrorResponse("pedido-invalido", e.message.orEmpty()))
+
     private fun describe(e: StatusRuntimeException) = e.status.description ?: e.status.code.name
 }

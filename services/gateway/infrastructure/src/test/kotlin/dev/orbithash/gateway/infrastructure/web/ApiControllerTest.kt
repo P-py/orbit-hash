@@ -3,6 +3,7 @@ package dev.orbithash.gateway.infrastructure.web
 import dev.orbithash.contracts.v1.RunState
 import dev.orbithash.contracts.v1.WorkerStatus
 import dev.orbithash.contracts.v1.clusterView
+import dev.orbithash.contracts.v1.injectFaultResponse
 import dev.orbithash.contracts.v1.ringPoint
 import dev.orbithash.contracts.v1.scenarioSummary
 import dev.orbithash.contracts.v1.universeStatus
@@ -19,6 +20,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.converter.HttpMessageNotReadableException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class ApiControllerTest {
     private val coordenador = mockk<CoordinatorClient>()
@@ -145,5 +147,41 @@ class ApiControllerTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, resposta.statusCode)
         assertEquals("pedido-invalido", resposta.body?.error)
+    }
+
+    @Test
+    fun `deve repassar o atraso ao coordenador e devolver se ele foi aplicado`() {
+        every { coordenador.setWorkerDelay("w1", 800) } returns
+            injectFaultResponse {
+                applied = true
+                message = "atraso de 800 ms aplicado em w1"
+            }
+
+        val resposta = controlador.delayWorker("w1", DelayBody(800))
+
+        assertEquals(FaultResponse(true, "atraso de 800 ms aplicado em w1"), resposta)
+    }
+
+    @Test
+    fun `deve recusar o atraso sem chamar o coordenador quando ele falta ou passa de 3000 ms`() {
+        val semAtraso = assertFailsWith<InvalidRequestException> { controlador.delayWorker("w1", DelayBody()) }
+        assertFailsWith<InvalidRequestException> { controlador.delayWorker("w1", DelayBody(3_001)) }
+
+        assertEquals(
+            ErrorResponse("pedido-invalido", "O atraso deve ir de 0 a 3000 ms"),
+            ApiExceptionHandler().onInvalidRequest(semAtraso).body,
+        )
+        verify(exactly = 0) { coordenador.setWorkerDelay(any(), any()) }
+    }
+
+    @Test
+    fun `deve devolver aplicado falso com a mensagem quando o worker a derrubar não existe`() {
+        every { coordenador.crashWorker("w9") } returns
+            injectFaultResponse {
+                applied = false
+                message = "o worker w9 não está no cluster"
+            }
+
+        assertEquals(FaultResponse(false, "o worker w9 não está no cluster"), controlador.crashWorker("w9"))
     }
 }

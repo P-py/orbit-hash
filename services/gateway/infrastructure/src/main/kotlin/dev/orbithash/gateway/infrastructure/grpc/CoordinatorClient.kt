@@ -2,8 +2,10 @@ package dev.orbithash.gateway.infrastructure.grpc
 
 import com.google.protobuf.Empty
 import dev.orbithash.contracts.v1.ClusterView
+import dev.orbithash.contracts.v1.InjectFaultResponse
 import dev.orbithash.contracts.v1.UniverseControlGrpc
 import dev.orbithash.contracts.v1.UniverseStatus
+import dev.orbithash.contracts.v1.injectFaultRequest
 import dev.orbithash.contracts.v1.loadScenarioRequest
 import java.util.concurrent.TimeUnit
 
@@ -45,6 +47,27 @@ internal class CoordinatorClient(
 
     /** Retoma o universo pausado. */
     fun resume(): UniverseStatus = withDeadline().resume(Empty.getDefaultInstance())
+
+    /** Define o atraso artificial de um worker (0 a 3000 ms). */
+    fun setWorkerDelay(
+        workerId: String,
+        delayMs: Int,
+    ): InjectFaultResponse =
+        withDeadline().injectFault(
+            injectFaultRequest {
+                this.workerId = workerId
+                this.delayMs = delayMs
+            },
+        )
+
+    /** Derruba um worker. */
+    fun crashWorker(workerId: String): InjectFaultResponse =
+        withDeadline().injectFault(
+            injectFaultRequest {
+                this.workerId = workerId
+                crash = true
+            },
+        )
 
     private fun withDeadline() = stub.withDeadlineAfter(CALL_DEADLINE_MILLIS, TimeUnit.MILLISECONDS)
 

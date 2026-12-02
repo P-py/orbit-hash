@@ -8,9 +8,9 @@ import tools.jackson.databind.json.JsonMapper
 /**
  * Converte os eventos do exchange `orbithash.events` nas mensagens JSON dos navegadores (`docs/04` §7.2).
  *
- * `cluster.view` vira `{"type":"cluster",…}`; os demais eventos de domínio viram
- * `{"type":"event","key":…,"tick":…,"data":{…}}`. Métricas e benchmark ainda não são repassados (fases
- * 7 e 10): para eles o resultado é `null`.
+ * `cluster.view` vira `{"type":"cluster",…}`, `metrics.tick` vira `{"type":"metrics",…}` e os demais
+ * eventos de domínio viram `{"type":"event","key":…,"tick":…,"data":{…}}`. Os eventos de benchmark ainda
+ * não são repassados (fase 10): para eles o resultado é `null`.
  */
 internal class EventJsonMapper(
     private val json: JsonMapper,
@@ -25,11 +25,13 @@ internal class EventJsonMapper(
         event: DomainEvent,
     ): String? {
         val message =
-            if (event.payloadCase == PayloadCase.CLUSTER_VIEW) {
-                cluster(event)
-            } else {
-                val data = data(event) ?: return null
-                linkedMapOf("type" to "event", "key" to routingKey, "tick" to event.tick, "data" to data)
+            when (event.payloadCase) {
+                PayloadCase.CLUSTER_VIEW -> cluster(event)
+                PayloadCase.METRICS -> metrics(event)
+                else -> {
+                    val data = data(event) ?: return null
+                    linkedMapOf("type" to "event", "key" to routingKey, "tick" to event.tick, "data" to data)
+                }
             }
         return json.writeValueAsString(message)
     }
@@ -43,6 +45,17 @@ internal class EventJsonMapper(
             "virtualNodesPerWorker" to view.virtualNodesPerWorker,
         )
     }
+
+    private fun metrics(event: DomainEvent): Map<String, Any> =
+        with(event.metrics) {
+            linkedMapOf(
+                "type" to "metrics",
+                "ticksPerSecond" to ticksPerSecond,
+                "avgTickMs" to avgTickMs,
+                "avgOverheadMs" to avgOverheadMs,
+                "computeMsByWorker" to computeMsByWorkerMap,
+            )
+        }
 
     private fun data(event: DomainEvent): Map<String, Any>? =
         when (event.payloadCase) {

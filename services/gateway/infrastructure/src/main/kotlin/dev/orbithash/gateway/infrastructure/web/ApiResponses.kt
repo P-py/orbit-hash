@@ -1,6 +1,7 @@
 package dev.orbithash.gateway.infrastructure.web
 
 import dev.orbithash.contracts.v1.ClusterView
+import dev.orbithash.contracts.v1.InjectFaultResponse
 import dev.orbithash.contracts.v1.ScenarioSummary
 import dev.orbithash.contracts.v1.UniverseStatus
 
@@ -123,3 +124,23 @@ internal data class ErrorResponse(
     val error: String,
     val message: String,
 )
+
+/** Pedido de atraso artificial em JSON; `delayMs` nulo é recusado pelo controlador. */
+internal data class DelayBody(
+    val delayMs: Int? = null,
+)
+
+/**
+ * Resultado de uma injeção de falha em JSON.
+ *
+ * @property message texto em português para a interface, também quando nada foi aplicado.
+ */
+internal data class FaultResponse(
+    val applied: Boolean,
+    val message: String,
+) {
+    companion object {
+        /** Conversão da mensagem gRPC. */
+        fun of(response: InjectFaultResponse) = FaultResponse(response.applied, response.message)
+    }
+}

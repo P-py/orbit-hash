@@ -1,6 +1,7 @@
 package dev.orbithash.gateway.infrastructure.amqp
 
 import dev.orbithash.contracts.v1.WorkerStatus
+import dev.orbithash.contracts.v1.benchmarkProgress
 import dev.orbithash.contracts.v1.clusterView
 import dev.orbithash.contracts.v1.commandApplied
 import dev.orbithash.contracts.v1.domainEvent
@@ -101,8 +102,39 @@ class DomainEventListenerTest {
     }
 
     @Test
+    fun `deve gerar a mensagem de métricas só com os campos do contrato quando chegam as métricas`() {
+        val evento =
+            domainEvent {
+                metrics =
+                    tickMetrics {
+                        ticksPerSecond = 28.7
+                        avgTickMs = 12.1
+                        avgOverheadMs = 3.4
+                        computeMsByWorker["worker-a1"] = 7.9
+                        bodies = 159
+                    }
+            }
+
+        val texto = mapeador.toJson("metrics.tick", evento)
+
+        assertEquals(
+            "{\"type\":\"metrics\",\"ticksPerSecond\":28.7,\"avgTickMs\":12.1,\"avgOverheadMs\":3.4," +
+                "\"computeMsByWorker\":{\"worker-a1\":7.9}}",
+            texto,
+        )
+    }
+
+    @Test
     fun `deve ignorar o evento quando o tipo ainda não é repassado aos navegadores`() {
-        assertNull(mapeador.toJson("metrics.tick", domainEvent { metrics = tickMetrics { ticksPerSecond = 30.0 } }))
+        assertNull(
+            mapeador.toJson(
+                "benchmark.progress",
+                domainEvent {
+                    benchmarkProgress =
+                        benchmarkProgress { doneTicks = 3 }
+                },
+            ),
+        )
     }
 
     @Test
