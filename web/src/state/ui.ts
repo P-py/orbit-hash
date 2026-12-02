@@ -5,6 +5,7 @@ import type { BodyDescription } from '../lib/body-info.ts';
 import { type ClusterState, applyView, emptyCluster, recordDeparture } from '../lib/cluster.ts';
 import { type MarkKind, type MetricsSeries, addMark, addSample, emptySeries } from '../lib/metrics.ts';
 import type { EventFilter, EventLine } from '../lib/events.ts';
+import { addToFeed, type FeedItem } from '../lib/feed.ts';
 import type { ToolId } from '../lib/slingshot.ts';
 
 /** Máximo de itens no feed de eventos. */
@@ -25,14 +26,6 @@ export interface FrameSummary {
   bodyCount: number;
   runState: RunState | null;
   rate: number | null;
-}
-
-/** Item do feed: o evento, a linha descrita e a hora local de chegada. */
-export interface FeedItem {
-  id: number;
-  receivedAt: Date;
-  event: EventMessage;
-  line: EventLine;
 }
 
 /** Seções recolhíveis do painel direito. */
@@ -59,6 +52,7 @@ export interface UiState {
   slider: number;
   trailsEnabled: boolean;
   colorByWorker: boolean;
+  gridEnabled: boolean;
   selectedId: string | null;
   followId: string | null;
   scenarioId: string | null;
@@ -83,6 +77,7 @@ export interface UiState {
   setSlider: (slider: number) => void;
   setTrailsEnabled: (enabled: boolean) => void;
   setColorByWorker: (enabled: boolean) => void;
+  setGridEnabled: (enabled: boolean) => void;
   select: (bodyId: string | null) => void;
   setFollow: (bodyId: string | null) => void;
   setScenario: (scenarioId: string) => void;
@@ -111,6 +106,7 @@ const PERSISTED = [
   'slider',
   'trailsEnabled',
   'colorByWorker',
+  'gridEnabled',
   'navbarOpen',
   'asideOpen',
   'feedFilter',
@@ -127,6 +123,7 @@ export const useUi = create<UiState>()(persist((set) => ({
   slider: 0.5,
   trailsEnabled: true,
   colorByWorker: true,
+  gridEnabled: false,
   selectedId: null,
   followId: null,
   scenarioId: null,
@@ -151,6 +148,7 @@ export const useUi = create<UiState>()(persist((set) => ({
   setSlider: (slider) => set({ slider }),
   setTrailsEnabled: (trailsEnabled) => set({ trailsEnabled }),
   setColorByWorker: (colorByWorker) => set({ colorByWorker }),
+  setGridEnabled: (gridEnabled) => set({ gridEnabled }),
   select: (selectedId) =>
     set((state) => ({
       selectedId,
@@ -160,10 +158,7 @@ export const useUi = create<UiState>()(persist((set) => ({
   setFollow: (followId) => set({ followId }),
   setScenario: (scenarioId) => set({ scenarioId }),
   setSummary: (summary, card) => set({ summary, card }),
-  addEvent: (event, line) =>
-    set((state) => ({
-      events: [{ id: nextEventId++, receivedAt: new Date(), event, line }, ...state.events].slice(0, MAX_EVENTS),
-    })),
+  addEvent: (event, line) => set((state) => ({ events: addToFeed(state.events, event, line, new Date(), nextEventId++, MAX_EVENTS) })),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
   toggleNavbar: () => set((state) => ({ navbarOpen: !state.navbarOpen })),
   toggleAside: () => set((state) => ({ asideOpen: !state.asideOpen })),

@@ -3,6 +3,7 @@ import { type PointerEvent, useEffect, useRef, useState, type WheelEvent } from 
 import {
   clearCanvas,
   drawBodies,
+  drawGrid,
   drawGesture,
   drawPreview,
   drawScaleBar,
@@ -47,11 +48,12 @@ function followBody(now: number) {
 
 function drawScene(context: CanvasRenderingContext2D, now: number) {
   followBody(now);
-  const { trailsEnabled, selectedId, scenarioId, colorByWorker } = useUi.getState();
+  const { trailsEnabled, gridEnabled, selectedId, scenarioId, colorByWorker } = useUi.getState();
   const scene: Scene = { context, buffer: live.buffer, camera: live.camera, view: live.view, now, colorByWorker };
   clearCanvas(scene);
   if (trailsEnabled) drawTrails(scene, live.trails, selectedId);
   drawBodies(scene);
+  if (gridEnabled) drawGrid(scene);
   drawSelection(scene, live.analysis);
   drawSlingshotPreview(scene);
   drawGesture(scene, live.gesture);

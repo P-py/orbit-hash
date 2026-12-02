@@ -2,6 +2,7 @@ import type { StateFrame } from '../contract/messages.ts';
 import { type Camera, scaleBar, type Viewport, worldToScreen } from '../lib/camera.ts';
 import { formatNumber } from '../lib/format.ts';
 import { type FrameBuffer, interpolatedPosition } from '../lib/frames.ts';
+import { type SpatialGrid, spatialGrid } from '../lib/grid.ts';
 import { type BodyAnalysis, type BodyState, conicPoints, type OrbitalElements } from '../lib/orbit.ts';
 import { BACKGROUND, bodyColor, kindName, KIND_COLORS } from '../lib/palette.ts';
 import { screenRadius } from '../lib/picking.ts';
@@ -35,6 +36,37 @@ function colorOf(scene: Scene, frame: StateFrame, i: number): string {
 export function clearCanvas({ context, view }: Scene): void {
   context.fillStyle = BACKGROUND;
   context.fillRect(0, 0, view.width, view.height);
+}
+
+const GRID_COLOR = 'rgba(201, 209, 217, 0.55)';
+const GRID_HOT_COLOR = 'rgba(242, 142, 43, 0.9)';
+/** Grade de cada quadro recebido, calculada uma vez só. */
+const grids = new WeakMap<StateFrame, SpatialGrid>();
+
+/**
+ * Desenha por cima dos corpos o contorno das células ocupadas da grade do hash espacial do quadro
+ * recebido (sem interpolar, como o detector as vê); em laranja, as que têm candidatos a colisão.
+ *
+ * Fica por cima porque os corpos são desenhados com um raio mínimo na tela e cobririam as células,
+ * que medem só 2 × o maior raio real.
+ */
+export function drawGrid(scene: Scene): void {
+  const { context, buffer, camera, view } = scene;
+  if (!buffer.current) return;
+  const { frame } = buffer.current;
+  let grid = grids.get(frame);
+  if (!grid) {
+    grid = spatialGrid(frame.x, frame.y, frame.r);
+    grids.set(frame, grid);
+  }
+  const side = Math.max(2, grid.cellSize * camera.scale);
+  context.lineWidth = 1;
+  for (const cell of grid.cells) {
+    const [sx, sy] = worldToScreen(camera, view, cell.cx * grid.cellSize, (cell.cy + 1) * grid.cellSize);
+    if (sx > view.width || sy > view.height || sx + side < 0 || sy + side < 0) continue;
+    context.strokeStyle = cell.hot ? GRID_HOT_COLOR : GRID_COLOR;
+    context.strokeRect(sx, sy, side, side);
+  }
 }
 
 /** Desenha os corpos nas posições interpoladas, pulando os que estão fora da tela. */
