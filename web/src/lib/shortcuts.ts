@@ -8,6 +8,7 @@ export type ShortcutAction =
   | { type: 'cancel' }
   | { type: 'help' }
   | { type: 'follow' }
+  | { type: 'panel'; side: 'left' | 'right' }
   | { type: 'zoom'; factor: number };
 
 /** Teclas modificadoras pressionadas junto. */
@@ -50,6 +51,10 @@ export function shortcutFor(key: string, modifiers: Modifiers): ShortcutAction |
       return { type: 'zoom', factor: ZOOM_STEP };
     case '-':
       return { type: 'zoom', factor: 1 / ZOOM_STEP };
+    case '[':
+      return { type: 'panel', side: 'left' };
+    case ']':
+      return { type: 'panel', side: 'right' };
     default:
       return null;
   }
@@ -68,6 +73,7 @@ export const SHORTCUT_HELP: ShortcutHelp[] = [
   { keys: ['+', '−'], description: 'Aproximar e afastar' },
   { keys: ['C'], description: 'Seguir o corpo selecionado com a câmera (de novo para parar)' },
   { keys: ['Ctrl K', '/'], description: 'Buscar um corpo pelo id' },
+  { keys: ['[', ']'], description: 'Recolher ou abrir o painel esquerdo e o direito' },
   { keys: ['Delete'], description: 'Remover o corpo selecionado' },
   { keys: ['Esc'], description: 'Cancelar o gesto e fechar o cartão do corpo' },
   { keys: ['?'], description: 'Abrir esta ajuda' },

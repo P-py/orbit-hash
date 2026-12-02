@@ -4,6 +4,7 @@ import { describeBody, unitsFor } from '../lib/body-info.ts';
 import { describeEvent } from '../lib/events.ts';
 import { acceptFrame } from '../lib/frames.ts';
 import { analyzeBody } from '../lib/orbit.ts';
+import { sampleRate } from '../lib/sim-rate.ts';
 import { clearTrails, recordFrame } from '../lib/trails.ts';
 import { live, reframe } from '../state/live.ts';
 import { useUi } from '../state/ui.ts';
@@ -54,6 +55,7 @@ function onFrame(frame: StateFrame) {
     clearTrails(live.trails);
   }
   recordFrame(live.trails, frame);
+  live.rate = sampleRate(live.rateMeter, frame.simTime, performance.now());
   refreshAnalysis();
   if (!live.framed) reframe();
 }
@@ -93,7 +95,13 @@ export function publishSummary(now: number): void {
   if (!current) return;
   const { frame } = current;
   const stale = now - current.receivedAt > STALE_AFTER_MS;
-  const summary = { tick: frame.tick, simTime: frame.simTime, bodyCount: frame.ids.length, runState: stale ? null : frame.state };
+  const summary = {
+    tick: frame.tick,
+    simTime: frame.simTime,
+    bodyCount: frame.ids.length,
+    runState: stale ? null : frame.state,
+    rate: stale ? null : live.rate,
+  };
   const card = live.analysis ? describeBody(frame, live.analysis, unitsFor(ui.scenarioId)) : null;
   ui.setSummary(summary, card);
 }

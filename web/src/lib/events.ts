@@ -48,3 +48,23 @@ export function describeEvent(event: EventMessage): EventLine {
       return { icon: '•', text: event.key, muted: true };
   }
 }
+
+/** Filtro do feed por categoria de evento. */
+export type EventFilter = 'all' | 'commands' | 'cluster' | 'universe';
+
+/** Categoria do evento: comandos dos usuários, mudanças do cluster ou o restante do universo. */
+export function eventCategory(key: string): Exclude<EventFilter, 'all'> {
+  if (key === 'universe.command-applied') return 'commands';
+  if (key.startsWith('cluster.')) return 'cluster';
+  return 'universe';
+}
+
+/**
+ * Diz se o evento aparece no feed com o filtro escolhido.
+ *
+ * @param mineOnly mostra só os comandos enviados com o apelido `nickname`.
+ */
+export function matchesFilter(event: EventMessage, filter: EventFilter, mineOnly: boolean, nickname: string): boolean {
+  if (filter !== 'all' && eventCategory(event.key) !== filter) return false;
+  return !mineOnly || (event.key === 'universe.command-applied' && event.data.issuedBy === nickname);
+}

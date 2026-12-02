@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumber } from './format.ts';
+import { unitsFor } from './body-info.ts';
+import { formatNumber, formatRate, formatSimTime } from './format.ts';
 
 describe('formatNumber', () => {
   it('deve usar vírgula decimal e 4 algarismos significativos', () => {
@@ -14,5 +15,17 @@ describe('formatNumber', () => {
   it('deve mostrar zero e infinito sem notação científica', () => {
     expect(formatNumber(0)).toBe('0');
     expect(formatNumber(Infinity)).toBe('∞');
+  });
+});
+
+describe('tempo e ritmo', () => {
+  it('deve usar a unidade de tempo do cenário quando ela existe', () => {
+    expect(formatSimTime(58.4166, unitsFor('sistema-solar'))).toBe('58,42 anos');
+    expect(formatRate(0.98, unitsFor('vazio'))).toBe('0,98 anos/s');
+  });
+
+  it('deve mostrar só os números nas unidades do próprio cenário', () => {
+    expect(formatSimTime(3, unitsFor('figura-oito'))).toBe('3,00');
+    expect(formatRate(1.5, unitsFor('figura-oito'))).toBe('1,5 por segundo');
   });
 });

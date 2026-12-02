@@ -51,11 +51,17 @@ function onKeyDown(event: KeyboardEvent) {
     case 'zoom':
       zoomCenter(action.factor);
       break;
+    case 'panel':
+      if (action.side === 'left') ui.toggleNavbar();
+      else ui.toggleAside();
+      break;
   }
 }
 
 /** Raiz da interface: barra superior, painéis laterais e o canvas do universo. */
 export function App() {
+  const navbarOpen = useUi((state) => state.navbarOpen);
+  const asideOpen = useUi((state) => state.asideOpen);
   useEffect(() => startSession(), []);
 
   useEffect(() => {
@@ -68,7 +74,11 @@ export function App() {
   }, []);
 
   return (
-    <AppShell header={{ height: 52 }} navbar={{ width: 250, breakpoint: 0 }} aside={{ width: 320, breakpoint: 0 }}>
+    <AppShell
+      header={{ height: 52 }}
+      navbar={{ width: 250, breakpoint: 0, collapsed: { desktop: !navbarOpen, mobile: !navbarOpen } }}
+      aside={{ width: 320, breakpoint: 0, collapsed: { desktop: !asideOpen, mobile: !asideOpen } }}
+    >
       <AppShell.Header>
         <TopBar />
       </AppShell.Header>

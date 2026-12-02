@@ -1,11 +1,23 @@
-import { Badge, Group, Text, TextInput } from '@mantine/core';
-import { useState } from 'react';
+import { ActionIcon, Badge, Group, Text, TextInput, Tooltip } from '@mantine/core';
+import {
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+  IconLayoutSidebarRightCollapse,
+  IconLayoutSidebarRightExpand,
+  IconUsers,
+} from '@tabler/icons-react';
+import { useEffect, useState } from 'react';
+import type { GatewayInfo } from '../contract/messages.ts';
+import { getJson } from '../lib/api.ts';
+import { unitsFor } from '../lib/body-info.ts';
+import { formatRate, formatSimTime } from '../lib/format.ts';
 import { RUN_STATE_LABELS } from '../lib/universe.ts';
 import { sendHello } from '../services/session.ts';
 import { useUi } from '../state/ui.ts';
 
 const integer = new Intl.NumberFormat('pt-BR');
-const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Intervalo da consulta de pessoas conectadas ao gateway. */
+const SESSIONS_POLL_MS = 5000;
 
 function NicknameInput() {
   const nickname = useUi((state) => state.nickname);
@@ -35,16 +47,53 @@ function NicknameInput() {
   );
 }
 
-/** Barra superior: conexão, situação do universo, tick, tempo simulado, corpos e apelido. */
+function useConnectedSessions(): number | null {
+  const [sessions, setSessions] = useState<number | null>(null);
+  useEffect(() => {
+    const poll = () =>
+      getJson<GatewayInfo>('/api/gateway')
+        .then((info) => setSessions(info.connectedSessions))
+        .catch(() => setSessions(null));
+    poll();
+    const timer = setInterval(poll, SESSIONS_POLL_MS);
+    return () => clearInterval(timer);
+  }, []);
+  return sessions;
+}
+
+function PanelToggle({ side }: { side: 'left' | 'right' }) {
+  const open = useUi((state) => (side === 'left' ? state.navbarOpen : state.asideOpen));
+  const toggle = useUi((state) => (side === 'left' ? state.toggleNavbar : state.toggleAside));
+  const icons = side === 'left'
+    ? [IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand]
+    : [IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand];
+  const ToggleIcon = open ? icons[0] : icons[1];
+  const label = `${open ? 'Recolher' : 'Abrir'} o painel ${side === 'left' ? 'esquerdo' : 'direito'} (${side === 'left' ? '[' : ']'})`;
+  return (
+    <Tooltip label={label} withArrow>
+      <ActionIcon variant="subtle" color="gray" aria-label={label} onClick={toggle}>
+        <ToggleIcon size={20} stroke={1.6} />
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
+/**
+ * Barra superior: painéis, conexão, situação do universo, tick, tempo simulado e ritmo, corpos, pessoas
+ * conectadas ao gateway e apelido.
+ */
 export function TopBar() {
   const connection = useUi((state) => state.connection);
   const gatewayId = useUi((state) => state.gatewayId);
   const summary = useUi((state) => state.summary);
+  const units = unitsFor(useUi((state) => state.scenarioId));
+  const sessions = useConnectedSessions();
   const open = connection === 'aberta';
   const stateLabel = summary === null ? 'aguardando quadros' : summary.runState === null ? 'sem quadros recentes' : RUN_STATE_LABELS[summary.runState];
 
   return (
     <Group h="100%" px="md" gap="lg" wrap="nowrap">
+      <PanelToggle side="left" />
       <Text fw={700} size="lg">
         OrbitHash
       </Text>
@@ -56,13 +105,24 @@ export function TopBar() {
         tick <Text span c="bright" ff="monospace">{summary ? integer.format(summary.tick) : '—'}</Text>
       </Text>
       <Text size="sm" c="dimmed">
-        t = <Text span c="bright" ff="monospace">{summary ? decimal.format(summary.simTime) : '—'}</Text>
+        t = <Text span c="bright" ff="monospace">{summary ? formatSimTime(summary.simTime, units) : '—'}</Text>
       </Text>
+      <Tooltip label="Tempo simulado por segundo de relógio" withArrow>
+        <Text size="sm" c="dimmed">
+          ritmo <Text span c="bright" ff="monospace">{summary && summary.rate !== null ? formatRate(summary.rate, units) : '—'}</Text>
+        </Text>
+      </Tooltip>
       <Text size="sm" c="dimmed">
         <Text span c="bright" ff="monospace">{summary ? integer.format(summary.bodyCount) : '—'}</Text> corpos
       </Text>
-      <Group ml="auto">
+      <Group ml="auto" gap="md" wrap="nowrap">
+        <Tooltip label="Pessoas conectadas a este gateway" withArrow>
+          <Badge variant="default" leftSection={<IconUsers size={12} />}>
+            {sessions ?? '—'}
+          </Badge>
+        </Tooltip>
         <NicknameInput />
+        <PanelToggle side="right" />
       </Group>
     </Group>
   );

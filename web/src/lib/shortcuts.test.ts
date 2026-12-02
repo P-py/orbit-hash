@@ -19,6 +19,8 @@ describe('atalhos', () => {
     expect(shortcutFor('+', none)).toEqual({ type: 'zoom', factor: ZOOM_STEP });
     expect(shortcutFor('=', none)).toEqual({ type: 'zoom', factor: ZOOM_STEP });
     expect(shortcutFor('-', none)).toEqual({ type: 'zoom', factor: 1 / ZOOM_STEP });
+    expect(shortcutFor('[', none)).toEqual({ type: 'panel', side: 'left' });
+    expect(shortcutFor(']', none)).toEqual({ type: 'panel', side: 'right' });
   });
 
   it('deve deixar para o navegador as combinações com modificadores e as teclas sem atalho', () => {

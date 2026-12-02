@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventMessage } from '../contract/messages.ts';
-import { describeEvent } from './events.ts';
+import { describeEvent, eventCategory, matchesFilter } from './events.ts';
 
 function event(key: string, data: Record<string, unknown>): EventMessage {
   return { type: 'event', key, tick: 1, data };
@@ -38,5 +38,27 @@ describe('feed de eventos', () => {
 
   it('deve mostrar 0% quando o total é zero', () => {
     expect(describeEvent(event('cluster.rebalanced', { moved: 0, total: 0, movedIfModulo: 0 })).text).toContain('0%');
+  });
+});
+
+describe('filtro do feed', () => {
+  const meu = event('universe.command-applied', { issuedBy: 'Ana', accepted: true });
+  const alheio = event('universe.command-applied', { issuedBy: 'Bia', accepted: true });
+  const saida = event('cluster.worker-left', { workerId: 'w1' });
+  const carga = event('universe.scenario-loaded', { scenarioId: 'vazio' });
+
+  it('deve classificar comandos, cluster e universo', () => {
+    expect(eventCategory(meu.key)).toBe('commands');
+    expect(eventCategory(saida.key)).toBe('cluster');
+    expect(eventCategory(carga.key)).toBe('universe');
+  });
+
+  it('deve mostrar só a categoria escolhida', () => {
+    expect([meu, saida, carga].filter((e) => matchesFilter(e, 'all', false, 'Ana'))).toHaveLength(3);
+    expect([meu, saida, carga].filter((e) => matchesFilter(e, 'cluster', false, 'Ana'))).toEqual([saida]);
+  });
+
+  it('deve mostrar só os comandos do próprio apelido quando pedido', () => {
+    expect([meu, alheio, saida].filter((e) => matchesFilter(e, 'all', true, 'Ana'))).toEqual([meu]);
   });
 });

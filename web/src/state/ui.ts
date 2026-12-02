@@ -1,12 +1,12 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { EventMessage, RunState } from '../contract/messages.ts';
 import type { BodyDescription } from '../lib/body-info.ts';
-import type { EventLine } from '../lib/events.ts';
+import type { EventFilter, EventLine } from '../lib/events.ts';
 import type { ToolId } from '../lib/slingshot.ts';
 
 /** Máximo de itens no feed de eventos. */
 const MAX_EVENTS = 50;
-const NICKNAME_KEY = 'orbithash.nickname';
 
 /** Situação da conexão com o gateway. */
 export type ConnectionStatus = 'conectando' | 'aberta' | 'reconectando';
@@ -15,12 +15,14 @@ export type ConnectionStatus = 'conectando' | 'aberta' | 'reconectando';
  * Resumo do quadro atual para a barra superior.
  *
  * @property runState `null` quando não chegam quadros há mais de 3 s.
+ * @property rate tempo simulado por segundo de relógio; `null` enquanto não há amostras suficientes.
  */
 export interface FrameSummary {
   tick: number;
   simTime: number;
   bodyCount: number;
   runState: RunState | null;
+  rate: number | null;
 }
 
 /** Item do feed: o evento, a linha descrita e a hora local de chegada. */
@@ -52,6 +54,10 @@ export interface UiState {
   card: BodyDescription | null;
   events: FeedItem[];
   helpOpen: boolean;
+  navbarOpen: boolean;
+  asideOpen: boolean;
+  feedFilter: EventFilter;
+  mineOnly: boolean;
   setConnection: (connection: ConnectionStatus, gatewayId?: string) => void;
   setNickname: (nickname: string) => void;
   setTool: (toolId: ToolId) => void;
@@ -63,19 +69,21 @@ export interface UiState {
   setSummary: (summary: FrameSummary | null, card: BodyDescription | null) => void;
   addEvent: (event: EventMessage, line: EventLine) => void;
   setHelpOpen: (open: boolean) => void;
+  toggleNavbar: () => void;
+  toggleAside: () => void;
+  setFeedFilter: (filter: EventFilter, mineOnly: boolean) => void;
 }
 
 let nextEventId = 1;
 
-function initialNickname(): string {
-  return localStorage.getItem(NICKNAME_KEY) || `Visitante ${Math.floor(100 + Math.random() * 900)}`;
-}
+/** Campos guardados no navegador entre visitas. */
+const PERSISTED = ['nickname', 'toolId', 'slider', 'trailsEnabled', 'navbarOpen', 'asideOpen', 'feedFilter', 'mineOnly'] as const;
 
-/** Store da interface (Zustand). */
-export const useUi = create<UiState>()((set) => ({
+/** Store da interface (Zustand); as preferências ficam no `localStorage` (chave `orbithash.ui`). */
+export const useUi = create<UiState>()(persist((set) => ({
   connection: 'conectando',
   gatewayId: null,
-  nickname: initialNickname(),
+  nickname: `Visitante ${Math.floor(100 + Math.random() * 900)}`,
   toolId: 'SELECT',
   slider: 0.5,
   trailsEnabled: true,
@@ -86,11 +94,12 @@ export const useUi = create<UiState>()((set) => ({
   card: null,
   events: [],
   helpOpen: false,
+  navbarOpen: true,
+  asideOpen: true,
+  feedFilter: 'all',
+  mineOnly: false,
   setConnection: (connection, gatewayId) => set((state) => ({ connection, gatewayId: gatewayId ?? state.gatewayId })),
-  setNickname: (nickname) => {
-    localStorage.setItem(NICKNAME_KEY, nickname);
-    set({ nickname });
-  },
+  setNickname: (nickname) => set({ nickname }),
   setTool: (toolId) => set({ toolId }),
   setSlider: (slider) => set({ slider }),
   setTrailsEnabled: (trailsEnabled) => set({ trailsEnabled }),
@@ -108,4 +117,11 @@ export const useUi = create<UiState>()((set) => ({
       events: [{ id: nextEventId++, receivedAt: new Date(), event, line }, ...state.events].slice(0, MAX_EVENTS),
     })),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
+  toggleNavbar: () => set((state) => ({ navbarOpen: !state.navbarOpen })),
+  toggleAside: () => set((state) => ({ asideOpen: !state.asideOpen })),
+  setFeedFilter: (feedFilter, mineOnly) => set({ feedFilter, mineOnly }),
+}), {
+  name: 'orbithash.ui',
+  storage: createJSONStorage(() => localStorage),
+  partialize: (state) => Object.fromEntries(PERSISTED.map((key) => [key, state[key]])) as Partial<UiState>,
 }));

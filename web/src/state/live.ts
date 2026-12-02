@@ -1,6 +1,7 @@
 import { type Camera, createCamera, fit, type Viewport, zoomAt } from '../lib/camera.ts';
 import { createFrameBuffer, type FrameBuffer } from '../lib/frames.ts';
 import type { BodyAnalysis } from '../lib/orbit.ts';
+import { createRateMeter, type RateMeter } from '../lib/sim-rate.ts';
 import { createTrails, type Trails } from '../lib/trails.ts';
 
 /**
@@ -20,6 +21,7 @@ export interface Gesture {
  *
  * @property framed falso até o primeiro enquadramento do universo atual.
  * @property analysis corpo dominante e órbita do corpo selecionado no quadro atual.
+ * @property rate último ritmo medido da simulação (tempo simulado por segundo).
  */
 export interface Live {
   buffer: FrameBuffer;
@@ -29,6 +31,8 @@ export interface Live {
   framed: boolean;
   analysis: BodyAnalysis | null;
   gesture: Gesture | null;
+  rateMeter: RateMeter;
+  rate: number | null;
 }
 
 /** Estado vivo único da página. */
@@ -40,6 +44,8 @@ export const live: Live = {
   framed: false,
   analysis: null,
   gesture: null,
+  rateMeter: createRateMeter(),
+  rate: null,
 };
 
 /** Enquadra os corpos do quadro atual (tecla F, troca de universo). */
