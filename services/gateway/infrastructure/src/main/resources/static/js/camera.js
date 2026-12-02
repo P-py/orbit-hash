@@ -48,21 +48,34 @@ export function pan(camera, dx, dy) {
 }
 
 /**
- * Enquadra todos os corpos, com margem.
+ * Enquadra todos os corpos com o centro de massa no meio da tela.
+ *
+ * Centralizar no meio da caixa que envolve os corpos deslocaria o sistema: os planetas começam em
+ * ângulos sorteados, e um planeta distante de um lado só puxaria o centro da caixa para longe do Sol.
+ * O zoom é escolhido pela maior distância de um corpo ao centro de massa, em cada eixo.
  *
  * @param {number[]} xs posições x.
  * @param {number[]} ys posições y.
+ * @param {number[]} masses massas, na mesma ordem.
  */
-export function fit(camera, xs, ys, width, height, margin = 0.1) {
+export function fit(camera, xs, ys, masses, width, height, margin = 0.1) {
   if (xs.length === 0) return;
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  camera.cx = (minX + maxX) / 2;
-  camera.cy = (minY + maxY) / 2;
-  const spanX = Math.max(maxX - minX, 1e-9);
-  const spanY = Math.max(maxY - minY, 1e-9);
+  let totalMass = 0;
+  let mx = 0;
+  let my = 0;
+  for (let i = 0; i < xs.length; i += 1) {
+    totalMass += masses[i];
+    mx += masses[i] * xs[i];
+    my += masses[i] * ys[i];
+  }
+  camera.cx = mx / totalMass;
+  camera.cy = my / totalMass;
+  let reachX = 1e-9;
+  let reachY = 1e-9;
+  for (let i = 0; i < xs.length; i += 1) {
+    reachX = Math.max(reachX, Math.abs(xs[i] - camera.cx));
+    reachY = Math.max(reachY, Math.abs(ys[i] - camera.cy));
+  }
   const usable = 1 - 2 * margin;
-  camera.scale = Math.min((width * usable) / spanX, (height * usable) / spanY);
+  camera.scale = Math.min((width * usable) / (2 * reachX), (height * usable) / (2 * reachY));
 }

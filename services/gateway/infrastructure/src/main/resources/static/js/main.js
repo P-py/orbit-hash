@@ -36,7 +36,8 @@ function resize() {
 function reframe() {
   if (!store.current) return;
   const { width, height } = size();
-  fit(camera, store.current.frame.x, store.current.frame.y, width, height);
+  const { frame } = store.current;
+  fit(camera, frame.x, frame.y, frame.m, width, height);
 }
 
 function onMessage(message) {
