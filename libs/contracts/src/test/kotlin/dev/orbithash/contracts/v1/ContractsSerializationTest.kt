@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 class ContractsSerializationTest {
     @Test
     fun `deve reconstruir o mesmo comando quando ele vai para bytes e volta`() {
-        // dado
         val command =
             userCommand {
                 commandId = "3f6c1a0e-0000-4000-8000-000000000001"
@@ -31,10 +30,8 @@ class ContractsSerializationTest {
                     }
             }
 
-        // quando
         val decoded = UserCommand.parseFrom(command.toByteArray())
 
-        // então
         assertEquals(command, decoded)
         assertEquals(UserCommand.PayloadCase.SPAWN, decoded.payloadCase)
         assertEquals(BodyKind.PLANET, decoded.spawn.kind)
@@ -42,7 +39,6 @@ class ContractsSerializationTest {
 
     @Test
     fun `deve reconstruir o evento quando o payload é definido em outro arquivo proto`() {
-        // dado
         val event =
             domainEvent {
                 eventId = "evento-42"
@@ -63,10 +59,8 @@ class ContractsSerializationTest {
                     }
             }
 
-        // quando
         val decoded = DomainEvent.parseFrom(event.toByteArray())
 
-        // então
         assertEquals(event, decoded)
         assertEquals(DomainEvent.PayloadCase.BENCHMARK_FINISHED, decoded.payloadCase)
         assertEquals(3_000, decoded.benchmarkFinished.bodies)

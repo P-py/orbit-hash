@@ -7,8 +7,6 @@ import "orbithash/v1/scenario.proto";   // BenchmarkRun
 option java_multiple_files = true;
 option java_package = "dev.orbithash.contracts.v1";
 
-// ---------- Comandos (gateway -> coordenador) ----------
-
 // Comando de um usuário, publicado pelo gateway na fila única de comandos.
 message UserCommand {
   string command_id = 1;     // UUID gerado no gateway
@@ -42,8 +40,6 @@ message RemoveBody {
   string body_id = 1;
 }
 
-// ---------- Estado (coordenador -> gateways e event-detector) ----------
-
 // Quadro compacto em formato "estrutura de arrays". Todos os arrays têm o mesmo tamanho.
 message StateFrame {
   string universe_id = 1;
@@ -62,8 +58,6 @@ message StateFrame {
   repeated double radii = 17;
   repeated int32 owner_color = 18;   // color_index do worker dono de cada corpo
 }
-
-// ---------- Eventos (topic exchange) ----------
 
 // Envelope de todos os eventos publicados em orbithash.events.
 message DomainEvent {
