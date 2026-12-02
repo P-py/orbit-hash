@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OrbitHash</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">OrbitHash</span>
+    <span class="badge" id="gateway"><span class="dot" id="connection-dot"></span><span id="gateway-label">conectando…</span></span>
+    <span class="badge" id="state">aguardando quadros</span>
+    <span class="metric">tick <strong id="tick">—</strong></span>
+    <span class="metric">t = <strong id="sim-time">—</strong></span>
+    <span class="metric"><strong id="body-count">—</strong> corpos</span>
+  </header>
+  <main class="stage">
+    <canvas id="universe" aria-label="Universo simulado"></canvas>
+    <p class="hint">Roda do mouse: zoom · botão direito ou do meio: mover · F: reenquadrar</p>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
