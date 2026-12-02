@@ -1,6 +1,7 @@
 package dev.orbithash.coordinator.application.tick
 
 import dev.orbithash.coordinator.application.CoordinatorSettings
+import dev.orbithash.coordinator.application.command.CommandReceipts
 import dev.orbithash.coordinator.application.metrics.MetricsAccumulator
 import dev.orbithash.coordinator.application.metrics.TickSample
 import dev.orbithash.coordinator.application.port.ForceRequest
@@ -23,7 +24,8 @@ import dev.orbithash.physics.VectorArrays
  *
  * Passos de um tick com o universo rodando:
  * 1. aplica os comandos drenados do sequenciador, em ordem de `seq` (antes do *drift*, para que um
- *    corpo criado no tick T já participe do cálculo de forças do tick T);
+ *    corpo criado no tick T já participe do cálculo de forças do tick T), publica os resultados e só
+ *    então confirma os comandos à fila ([CommandReceipts]);
  * 2. meio *kick* e *drift*;
  * 3. divide os corpos pelo anel de hash e pede as acelerações aos workers em paralelo (**barreira**:
  *    só continua quando todos responderam ou falharam);
@@ -50,6 +52,7 @@ class RunTickUseCase(
     private val metrics: MetricsAccumulator,
     private val time: TimeSource,
     private val settings: CoordinatorSettings = CoordinatorSettings(),
+    private val receipts: CommandReceipts = CommandReceipts(),
 ) {
     private var lastRing: HashRing? = null
     private var lastFrameAt: Long? = null
@@ -67,6 +70,7 @@ class RunTickUseCase(
         }
         val outcomes = universe.apply(sequencer.drain())
         outcomes.forEach { ports.events.publish(CoordinatorEvent.CommandApplied(universe.tick, it)) }
+        receipts.confirm(outcomes.map { it.command.commandId })
         if (universe.needsInitialAccelerations) {
             val initial = computeAccelerations(universe) ?: return abort(universe)
             universe.primeAccelerations(initial.accelerations)

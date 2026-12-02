@@ -1,5 +1,7 @@
 package dev.orbithash.coordinator.application.tick
 
+import dev.orbithash.coordinator.application.command.CommandReceipts
+import dev.orbithash.coordinator.application.command.ReceiveCommandUseCase
 import dev.orbithash.coordinator.application.fixtures.CheckpointsFalsos
 import dev.orbithash.coordinator.application.fixtures.EventosGravados
 import dev.orbithash.coordinator.application.fixtures.QuadrosGravados
@@ -18,6 +20,7 @@ import dev.orbithash.coordinator.domain.event.CoordinatorEvent
 import dev.orbithash.coordinator.domain.universe.RunState
 import dev.orbithash.coordinator.domain.universe.Universe
 import dev.orbithash.coordinator.domain.universe.UniverseSnapshot
+import dev.orbithash.kernel.id.BodyId
 import dev.orbithash.kernel.id.WorkerId
 import dev.orbithash.kernel.time.FixedTimeSource
 import dev.orbithash.physics.BodyArrays
@@ -42,6 +45,7 @@ class RunTickUseCaseTest {
     private val quadros = QuadrosGravados()
     private val checkpoints = CheckpointsFalsos()
     private val metricas = MetricsAccumulator()
+    private val recibos = CommandReceipts()
     private val caso =
         RunTickUseCase(
             runtime,
@@ -50,6 +54,7 @@ class RunTickUseCaseTest {
             TickPorts(trabalhadores, quadros, eventos, checkpoints),
             metricas,
             relogio,
+            receipts = recibos,
         )
 
     private val w1 = WorkerId("w1")
@@ -130,6 +135,26 @@ class RunTickUseCaseTest {
             val aplicado =
                 assertIs<CommandOutcome.Applied>(eventos.doTipo<CoordinatorEvent.CommandApplied>().single().outcome)
             assertEquals("Ana criou um planeta", aplicado.summary)
+        }
+
+    @Test
+    fun `deve confirmar o comando à fila só no tick que o aplica, depois de publicar o resultado`() =
+        runTest {
+            carregar(cenarioAleatorio(10))
+            val confirmacoes = mutableListOf<Int>()
+            val receber = ReceiveCommandUseCase(sequenciador, recibos)
+            receber.execute(UserCommand.RemoveBody("c1", "Ana", BodyId("inexistente"))) {
+                confirmacoes += eventos.doTipo<CoordinatorEvent.CommandApplied>().size
+            }
+
+            caso.execute()
+            val semWorkers = confirmacoes.toList()
+            registrar("w1")
+            caso.execute()
+
+            assertEquals(emptyList(), semWorkers)
+            assertEquals(listOf(1), confirmacoes)
+            assertIs<CommandOutcome.Rejected>(eventos.doTipo<CoordinatorEvent.CommandApplied>().single().outcome)
         }
 
     @Test

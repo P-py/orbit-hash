@@ -13,6 +13,10 @@ spring:
     port: 5672
     username: ${RABBITMQ_USER:orbithash}
     password: ${RABBITMQ_PASSWORD:orbithash}
+    listener:
+      simple:
+        # Comandos recebidos e ainda sem ack (o ack só acontece depois de aplicar no tick).
+        prefetch: 50
 
 orbithash:
   coordinator:

@@ -2,6 +2,8 @@ package dev.orbithash.coordinator.infrastructure.config
 
 import dev.orbithash.contracts.v1.ScenarioCatalogGrpcKt
 import dev.orbithash.coordinator.application.CoordinatorSettings
+import dev.orbithash.coordinator.application.command.CommandReceipts
+import dev.orbithash.coordinator.application.command.ReceiveCommandUseCase
 import dev.orbithash.coordinator.application.control.ClusterViewQuery
 import dev.orbithash.coordinator.application.control.ControlUniverseUseCase
 import dev.orbithash.coordinator.application.control.InjectFaultUseCase
@@ -24,6 +26,7 @@ import dev.orbithash.coordinator.domain.command.CommandSequencer
 import dev.orbithash.coordinator.infrastructure.amqp.AmqpEventPublisher
 import dev.orbithash.coordinator.infrastructure.amqp.AmqpPublisher
 import dev.orbithash.coordinator.infrastructure.amqp.AmqpStatePublisher
+import dev.orbithash.coordinator.infrastructure.amqp.CommandListener
 import dev.orbithash.coordinator.infrastructure.amqp.RabbitNames
 import dev.orbithash.coordinator.infrastructure.checkpoint.NoCheckpointAdapter
 import dev.orbithash.coordinator.infrastructure.grpc.GrpcForceComputationAdapter
@@ -36,8 +39,11 @@ import dev.orbithash.coordinator.infrastructure.runtime.SweepLoop
 import dev.orbithash.coordinator.infrastructure.runtime.TickLoop
 import dev.orbithash.kernel.time.SystemTimeSource
 import dev.orbithash.kernel.time.TimeSource
+import org.springframework.amqp.core.BindingBuilder
 import org.springframework.amqp.core.Declarables
+import org.springframework.amqp.core.DirectExchange
 import org.springframework.amqp.core.FanoutExchange
+import org.springframework.amqp.core.Queue
 import org.springframework.amqp.core.TopicExchange
 import org.springframework.amqp.rabbit.core.RabbitTemplate
 import org.springframework.boot.context.properties.EnableConfigurationProperties
@@ -118,6 +124,34 @@ internal class CoordinatorConfig {
             TopicExchange(RabbitNames.EVENTS_EXCHANGE, true, false),
         )
 
+    /** Exchange e fila de comandos, com a fila de mensagens mortas (ver [RabbitNames]). */
+    @Bean
+    fun commandTopology(): Declarables {
+        val commands = DirectExchange(RabbitNames.COMMANDS_EXCHANGE, true, false)
+        val queue = Queue(RabbitNames.COMMANDS_QUEUE, true, false, false, RabbitNames.COMMANDS_QUEUE_ARGUMENTS)
+        val deadLetters = FanoutExchange(RabbitNames.DEAD_LETTER_EXCHANGE, true, false)
+        val deadLetterQueue = Queue(RabbitNames.DEAD_LETTER_QUEUE, true)
+        return Declarables(
+            commands,
+            queue,
+            BindingBuilder.bind(queue).to(commands).with(RabbitNames.COMMAND_ROUTING_KEY),
+            deadLetters,
+            deadLetterQueue,
+            BindingBuilder.bind(deadLetterQueue).to(deadLetters),
+        )
+    }
+
+    /** Confirmações dos comandos recebidos e ainda não aplicados. */
+    @Bean
+    fun commandReceipts() = CommandReceipts()
+
+    /** Consumidor da fila de comandos. */
+    @Bean
+    fun commandListener(
+        sequencer: CommandSequencer,
+        receipts: CommandReceipts,
+    ) = CommandListener(ReceiveCommandUseCase(sequencer, receipts))
+
     /** Caso de uso do tick com o cálculo distribuído via gRPC. */
     @Bean
     fun runTickUseCase(
@@ -129,6 +163,7 @@ internal class CoordinatorConfig {
         events: EventPublisherPort,
         checkpoints: CheckpointPort,
         metrics: MetricsAccumulator,
+        receipts: CommandReceipts,
         time: TimeSource,
         properties: CoordinatorProperties,
     ): RunTickUseCase {
@@ -141,6 +176,7 @@ internal class CoordinatorConfig {
             metrics,
             time,
             properties.toSettings(),
+            receipts,
         )
     }
 
