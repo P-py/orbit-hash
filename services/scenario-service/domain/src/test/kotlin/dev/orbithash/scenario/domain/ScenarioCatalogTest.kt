@@ -91,7 +91,18 @@ class ScenarioCatalogTest {
     fun `deve listar os cenários na ordem de cadastro`() {
         val ids = catalogo.list().map { it.id.value }
 
-        assertEquals(listOf("sistema-solar", "figura-oito", "vazio"), ids)
+        assertEquals(
+            listOf(
+                "sistema-solar",
+                "estrelas-binarias",
+                "figura-oito",
+                "colisao-de-galaxias",
+                "nuvem-protoplanetaria",
+                "vazio",
+                "benchmark",
+            ),
+            ids,
+        )
     }
 
     @Test

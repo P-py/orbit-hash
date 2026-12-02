@@ -21,7 +21,8 @@ class ScenarioCatalogGrpcServiceTest {
         runTest {
             val resposta = servico.listScenarios(Empty.getDefaultInstance())
 
-            assertEquals(listOf("sistema-solar", "figura-oito", "vazio"), resposta.scenariosList.map { it.id })
+            assertEquals(7, resposta.scenariosCount)
+            assertEquals("sistema-solar", resposta.scenariosList.first().id)
             assertEquals(159, resposta.scenariosList.first().defaultBodyCount)
         }
 
