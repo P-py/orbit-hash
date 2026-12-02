@@ -10,8 +10,25 @@ x-rabbit-env: &rabbit-env
   RABBITMQ_PASSWORD: orbithash
 
 # Nenhum serviço usa política de reinício: as quedas fazem parte da demonstração.
-# PostgreSQL e event-detector entram nas fases 8 e 9 (docs/09).
+# O event-detector entra na fase 9 (docs/09).
 services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: orbithash
+      POSTGRES_USER: orbithash
+      POSTGRES_PASSWORD: orbithash
+    volumes:
+      - pgdata:/var/lib/postgresql   # PostgreSQL 18: montar o diretório pai
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbithash -d orbithash"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 256M }
+
   rabbitmq:
     image: rabbitmq:4-management-alpine
     environment:
@@ -31,6 +48,12 @@ services:
   scenario-service:
     build: { <<: *build, target: scenario-service }
     image: orbithash/scenario-service:local
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/orbithash
+      SPRING_DATASOURCE_USERNAME: orbithash
+      SPRING_DATASOURCE_PASSWORD: orbithash
+    depends_on:
+      postgres: { condition: service_healthy }
     deploy:
       resources:
         limits: { memory: 384M }
@@ -92,3 +115,6 @@ services:
     deploy:
       resources:
         limits: { memory: 384M }
+
+volumes:
+  pgdata:
