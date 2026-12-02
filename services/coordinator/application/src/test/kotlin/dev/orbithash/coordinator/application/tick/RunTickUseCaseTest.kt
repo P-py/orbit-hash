@@ -158,6 +158,38 @@ class RunTickUseCaseTest {
         }
 
     @Test
+    fun `deve avançar o tempo sem chamar os workers e publicar quadro vazio quando o universo não tem corpos`() =
+        runTest {
+            carregar(cenarioAleatorio(0))
+            registrar("w1")
+
+            val relatorios = List(3) { caso.execute() }
+
+            assertEquals(3, assertIs<TickReport.Advanced>(relatorios.last()).tick)
+            assertTrue(trabalhadores.pedidos.isEmpty())
+            val quadro = quadros.quadros.single()
+            assertTrue(quadro.snapshot.bodies.isEmpty())
+        }
+
+    @Test
+    fun `deve calcular o primeiro corpo criado quando o universo começa vazio`() =
+        runTest {
+            carregar(cenarioAleatorio(0))
+            registrar("w1")
+            caso.execute()
+            sequenciador.offer(
+                UserCommand.SpawnBody("c1", "Ana", BodyKind.STAR, 1.0, Vector2.ZERO, Vector2.ZERO, null),
+            )
+
+            val relatorio = caso.execute()
+
+            assertIs<TickReport.Advanced>(relatorio)
+            assertEquals(listOf("u-1"), estado().bodies.map { it.id.value })
+            val pedido = trabalhadores.pedidos.last()
+            assertEquals(1, pedido.bodies.size)
+        }
+
+    @Test
     fun `deve publicar no máximo 20 quadros por segundo quando os ticks rodam a 60 por segundo`() =
         runTest {
             carregar(cenarioAleatorio(5))
