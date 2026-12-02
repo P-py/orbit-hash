@@ -37,6 +37,9 @@ import dev.orbithash.physics.VectorArrays
  * reaplicados). Mudanças no anel feitas fora do tick (entrada de worker, heartbeat
  * expirado) são detectadas no início do tick seguinte, que publica o rebalanceamento.
  *
+ * Intervalos (duração do tick, limite de quadros, janela de métricas) usam o relógio monotônico
+ * ([TimeSource.monotonicMillis]); o relógio de parede só carimba a data de publicação dos quadros.
+ *
  * Deve ser chamado por um único laço (não é reentrante).
  */
 class RunTickUseCase(
@@ -55,7 +58,7 @@ class RunTickUseCase(
     suspend fun execute(): TickReport = runtime.withUniverse { tick(it) } ?: TickReport.NoUniverse
 
     private suspend fun tick(universe: Universe): TickReport {
-        val startedAt = time.nowMillis()
+        val startedAt = time.monotonicMillis()
         publishRingChange(universe)
         if (registry.ring().isEmpty()) universe.waitForWorkers() else universe.workersAvailable()
         if (universe.runState != RunState.RUNNING) {
@@ -80,7 +83,7 @@ class RunTickUseCase(
         startedAt: Long,
         commands: Int,
     ): TickReport.Advanced {
-        val finishedAt = time.nowMillis()
+        val finishedAt = time.monotonicMillis()
         val duration = (finishedAt - startedAt).toDouble()
         val computeMillis = computation.computeNanos.mapValues { it.value / NANOS_PER_MILLI }
         metrics.record(TickSample(duration, computeMillis, computation.assigned, universe.size, commands), finishedAt)
@@ -158,7 +161,9 @@ class RunTickUseCase(
         val last = lastFrameAt
         if (last != null && now - last < MILLIS_PER_SECOND / settings.maxStateFramesPerSecond) return
         lastFrameAt = now
-        ports.states.publish(StateFrame(universe.snapshot(), universe.runState, now, ownerColors(universe)))
+        ports.states.publish(
+            StateFrame(universe.snapshot(), universe.runState, time.nowMillis(), ownerColors(universe)),
+        )
     }
 
     private fun ownerColors(universe: Universe): IntArray {

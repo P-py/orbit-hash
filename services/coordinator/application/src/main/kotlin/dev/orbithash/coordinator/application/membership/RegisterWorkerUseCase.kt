@@ -28,7 +28,7 @@ class RegisterWorkerUseCase(
         address: WorkerAddress,
         incarnation: String,
     ): RegistrationResult {
-        val registration = registry.register(id, address, incarnation, time.nowMillis())
+        val registration = registry.register(id, address, incarnation, time.monotonicMillis())
         if (registration.joinedRing) {
             events.publish(CoordinatorEvent.WorkerJoined(runtime.currentTick(), registration.member))
         }

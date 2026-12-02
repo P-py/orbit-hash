@@ -3,6 +3,7 @@ package dev.orbithash.coordinator.application.tick
 import dev.orbithash.coordinator.application.fixtures.CheckpointsFalsos
 import dev.orbithash.coordinator.application.fixtures.EventosGravados
 import dev.orbithash.coordinator.application.fixtures.QuadrosGravados
+import dev.orbithash.coordinator.application.fixtures.RelogioDeParedeInstavel
 import dev.orbithash.coordinator.application.fixtures.TrabalhadoresFalsos
 import dev.orbithash.coordinator.application.fixtures.cenarioAleatorio
 import dev.orbithash.coordinator.application.fixtures.simularLocalmente
@@ -248,6 +249,30 @@ class RunTickUseCaseTest {
             assertEquals(setOf(0, 1), cores.toSet())
             val plano = registro.ring().plan(estado().bodies.map { it.id })
             plano.indicesOf(w1).forEach { assertEquals(registro.member(w1)?.colorIndex, cores[it]) }
+        }
+
+    @Test
+    fun `deve continuar publicando quadros quando o relógio de parede volta no tempo`() =
+        runTest {
+            val relogioQueSalta = RelogioDeParedeInstavel()
+            val casoComSalto =
+                RunTickUseCase(
+                    runtime,
+                    sequenciador,
+                    registro,
+                    TickPorts(trabalhadores, quadros, eventos, checkpoints),
+                    metricas,
+                    relogioQueSalta,
+                )
+            carregar(cenarioAleatorio(5))
+            registrar("w1")
+
+            repeat(40) {
+                casoComSalto.execute()
+                relogioQueSalta.avancar(millis = 34, saltoDaParede = if (it == 10) -20_000 else 0)
+            }
+
+            assertTrue(quadros.quadros.size >= 19, "quadros publicados em ~1,4 s: ${quadros.quadros.size}")
         }
 
     private suspend fun carregar(snapshot: UniverseSnapshot) = runtime.replace(Universe.fromSnapshot(snapshot))

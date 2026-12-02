@@ -1,6 +1,7 @@
 package dev.orbithash.coordinator.application.membership
 
 import dev.orbithash.coordinator.application.fixtures.EventosGravados
+import dev.orbithash.coordinator.application.fixtures.RelogioDeParedeInstavel
 import dev.orbithash.coordinator.application.fixtures.cenarioAleatorio
 import dev.orbithash.coordinator.application.universe.UniverseRuntime
 import dev.orbithash.coordinator.domain.cluster.WorkerAddress
@@ -71,6 +72,17 @@ class MembershipUseCasesTest {
                 .single()
                 .departure.reason,
         )
+    }
+
+    @Test
+    fun `deve manter o worker vivo quando o relógio de parede salta para frente`() {
+        val relogioQueSalta = RelogioDeParedeInstavel()
+        RegisterWorkerUseCase(registro, eventos, runtime, relogioQueSalta).execute(w1, endereco, "inc-a")
+        relogioQueSalta.avancar(millis = 500, saltoDaParede = 20_000)
+
+        val removidos = SweepDeadWorkersUseCase(registro, eventos, runtime, relogioQueSalta).execute()
+
+        assertTrue(removidos.isEmpty())
     }
 
     @Test

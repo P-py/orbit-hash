@@ -13,5 +13,5 @@ class HeartbeatUseCase(
     fun execute(
         id: WorkerId,
         incarnation: String,
-    ): Boolean = registry.heartbeat(id, incarnation, time.nowMillis())
+    ): Boolean = registry.heartbeat(id, incarnation, time.monotonicMillis())
 }

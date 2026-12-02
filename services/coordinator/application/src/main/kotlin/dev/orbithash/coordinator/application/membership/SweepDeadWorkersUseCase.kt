@@ -11,7 +11,8 @@ import dev.orbithash.kernel.time.TimeSource
  * Detecção lenta de falhas: remove os workers sem heartbeat dentro do prazo.
  *
  * Executado periodicamente (a cada 500 ms) pela infraestrutura. Cobre quedas entre ticks ou com a
- * simulação pausada, quando nenhuma chamada de cálculo falharia.
+ * simulação pausada, quando nenhuma chamada de cálculo falharia. O prazo é medido no relógio monotônico:
+ * um salto do relógio de parede não pode declarar morto um worker vivo.
  */
 class SweepDeadWorkersUseCase(
     private val registry: WorkerRegistry,
@@ -21,7 +22,7 @@ class SweepDeadWorkersUseCase(
 ) {
     /** @return os workers removidos nesta varredura. */
     fun execute(): List<WorkerDeparture> {
-        val departures = registry.sweep(time.nowMillis())
+        val departures = registry.sweep(time.monotonicMillis())
         departures.forEach { events.publish(CoordinatorEvent.WorkerLeft(runtime.currentTick(), it)) }
         return departures
     }
