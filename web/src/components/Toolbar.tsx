@@ -6,9 +6,11 @@ import {
   IconMeteor,
   IconPlanet,
   IconPointer,
+  IconSearch,
   IconSun,
   type Icon,
 } from '@tabler/icons-react';
+import { spotlight } from '@mantine/spotlight';
 import { type ToolId, TOOLS } from '../lib/slingshot.ts';
 import { useUi } from '../state/ui.ts';
 
@@ -30,7 +32,7 @@ function TipLabel({ label, shortcut }: { label: string; shortcut: string }) {
   );
 }
 
-/** Barra de ferramentas flutuante no topo do canvas, com dicas e atalhos; o último botão abre a ajuda. */
+/** Barra de ferramentas flutuante no topo do canvas, com dicas e atalhos; os últimos botões abrem a busca e a ajuda. */
 export function Toolbar() {
   const toolId = useUi((state) => state.toolId);
   const setTool = useUi((state) => state.setTool);
@@ -56,6 +58,11 @@ export function Toolbar() {
             </Tooltip>
           );
         })}
+        <Tooltip label={<TipLabel label="Buscar corpo" shortcut="Ctrl K" />} withArrow>
+          <ActionIcon size="lg" variant="subtle" color="gray" aria-label="Buscar corpo" onClick={() => spotlight.open()}>
+            <IconSearch size={20} stroke={1.6} />
+          </ActionIcon>
+        </Tooltip>
         <Tooltip label={<TipLabel label="Ajuda e atalhos" shortcut="?" />} withArrow>
           <ActionIcon size="lg" variant="subtle" color="gray" aria-label="Ajuda" onClick={() => setHelpOpen(true)}>
             <IconHelp size={20} stroke={1.6} />

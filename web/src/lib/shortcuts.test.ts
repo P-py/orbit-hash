@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHORTCUT_HELP, shortcutFor } from './shortcuts.ts';
+import { SHORTCUT_HELP, shortcutFor, ZOOM_STEP } from './shortcuts.ts';
 
 const none = { ctrlKey: false, metaKey: false, altKey: false };
 
@@ -15,6 +15,10 @@ describe('atalhos', () => {
     expect(shortcutFor('Delete', none)).toEqual({ type: 'remove' });
     expect(shortcutFor('Escape', none)).toEqual({ type: 'cancel' });
     expect(shortcutFor('?', none)).toEqual({ type: 'help' });
+    expect(shortcutFor('c', none)).toEqual({ type: 'follow' });
+    expect(shortcutFor('+', none)).toEqual({ type: 'zoom', factor: ZOOM_STEP });
+    expect(shortcutFor('=', none)).toEqual({ type: 'zoom', factor: ZOOM_STEP });
+    expect(shortcutFor('-', none)).toEqual({ type: 'zoom', factor: 1 / ZOOM_STEP });
   });
 
   it('deve deixar para o navegador as combinações com modificadores e as teclas sem atalho', () => {

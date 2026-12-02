@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCamera, fit, pan, screenToWorld, worldToScreen, zoomAt } from './camera.ts';
+import { createCamera, fit, pan, scaleBar, screenToWorld, worldToScreen, zoomAt } from './camera.ts';
 
 const view = { width: 800, height: 600 };
 
@@ -49,5 +49,21 @@ describe('câmera', () => {
     fit(camera, view, [], [], []);
 
     expect(camera).toEqual(createCamera());
+  });
+});
+
+describe('scaleBar', () => {
+  it('deve escolher 1, 2 ou 5 vezes uma potência de 10 que caiba na largura', () => {
+    expect(scaleBar(100, 120)).toEqual({ length: 1, px: 100 });
+    expect(scaleBar(10, 120)).toEqual({ length: 10, px: 100 });
+    expect(scaleBar(50, 120)).toEqual({ length: 2, px: 100 });
+    expect(scaleBar(0.4, 120)).toEqual({ length: 200, px: 80 });
+  });
+
+  it('deve funcionar com zoom muito aproximado', () => {
+    const bar = scaleBar(1e6, 120);
+
+    expect(bar.length).toBeCloseTo(1e-4, 12);
+    expect(bar.px).toBeCloseTo(100, 6);
   });
 });

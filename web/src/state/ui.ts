@@ -35,6 +35,7 @@ export interface FeedItem {
  * Estado da interface que os componentes React exibem.
  *
  * @property slider posição do slider de massa, de 0 a 1.
+ * @property followId corpo que a câmera acompanha; só o selecionado pode ser seguido.
  * @property card conteúdo do cartão do corpo selecionado, recalculado algumas vezes por segundo.
  */
 export interface UiState {
@@ -45,6 +46,7 @@ export interface UiState {
   slider: number;
   trailsEnabled: boolean;
   selectedId: string | null;
+  followId: string | null;
   scenarioId: string | null;
   summary: FrameSummary | null;
   card: BodyDescription | null;
@@ -56,6 +58,7 @@ export interface UiState {
   setSlider: (slider: number) => void;
   setTrailsEnabled: (enabled: boolean) => void;
   select: (bodyId: string | null) => void;
+  setFollow: (bodyId: string | null) => void;
   setScenario: (scenarioId: string) => void;
   setSummary: (summary: FrameSummary | null, card: BodyDescription | null) => void;
   addEvent: (event: EventMessage, line: EventLine) => void;
@@ -77,6 +80,7 @@ export const useUi = create<UiState>()((set) => ({
   slider: 0.5,
   trailsEnabled: true,
   selectedId: null,
+  followId: null,
   scenarioId: null,
   summary: null,
   card: null,
@@ -90,7 +94,13 @@ export const useUi = create<UiState>()((set) => ({
   setTool: (toolId) => set({ toolId }),
   setSlider: (slider) => set({ slider }),
   setTrailsEnabled: (trailsEnabled) => set({ trailsEnabled }),
-  select: (selectedId) => set(selectedId === null ? { selectedId, card: null } : { selectedId }),
+  select: (selectedId) =>
+    set((state) => ({
+      selectedId,
+      card: selectedId === null ? null : state.card,
+      followId: state.followId === selectedId ? state.followId : null,
+    })),
+  setFollow: (followId) => set({ followId }),
   setScenario: (scenarioId) => set({ scenarioId }),
   setSummary: (summary, card) => set({ summary, card }),
   addEvent: (event, line) =>

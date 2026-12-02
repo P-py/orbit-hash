@@ -85,3 +85,15 @@ export function fit(camera: Camera, view: Viewport, xs: number[], ys: number[], 
   const usable = 1 - 2 * margin;
   camera.scale = Math.min((view.width * usable) / (2 * reachX), (view.height * usable) / (2 * reachY));
 }
+
+/**
+ * Barra de escala: o maior comprimento "redondo" (1, 2 ou 5 × 10ⁿ unidades) que cabe em `maxPx` pixels.
+ *
+ * @returns comprimento no mundo e tamanho na tela.
+ */
+export function scaleBar(scale: number, maxPx: number): { length: number; px: number } {
+  const limit = maxPx / scale;
+  const power = 10 ** Math.floor(Math.log10(limit));
+  const length = [5, 2, 1].map((step) => step * power).find((candidate) => candidate <= limit) ?? power;
+  return { length, px: length * scale };
+}

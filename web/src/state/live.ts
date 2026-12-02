@@ -1,4 +1,4 @@
-import { type Camera, createCamera, fit, type Viewport } from '../lib/camera.ts';
+import { type Camera, createCamera, fit, type Viewport, zoomAt } from '../lib/camera.ts';
 import { createFrameBuffer, type FrameBuffer } from '../lib/frames.ts';
 import type { BodyAnalysis } from '../lib/orbit.ts';
 import { createTrails, type Trails } from '../lib/trails.ts';
@@ -49,4 +49,9 @@ export function reframe(): void {
   const { frame } = current;
   fit(live.camera, live.view, frame.x, frame.y, frame.m);
   live.framed = true;
+}
+
+/** Aproxima (fator maior que 1) ou afasta mantendo o centro da tela. */
+export function zoomCenter(factor: number): void {
+  zoomAt(live.camera, live.view, factor, live.view.width / 2, live.view.height / 2);
 }

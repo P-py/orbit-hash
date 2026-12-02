@@ -1,9 +1,20 @@
-import { Box, Text } from '@mantine/core';
-import { type PointerEvent, useEffect, useRef, type WheelEvent } from 'react';
-import { clearCanvas, drawBodies, drawGesture, drawPreview, drawSelection, drawTrails, type Scene } from '../canvas/draw.ts';
+import { Box, Paper, Text } from '@mantine/core';
+import { type PointerEvent, useEffect, useRef, useState, type WheelEvent } from 'react';
+import {
+  clearCanvas,
+  drawBodies,
+  drawGesture,
+  drawPreview,
+  drawScaleBar,
+  drawSelection,
+  drawTrails,
+  type Scene,
+} from '../canvas/draw.ts';
+import { formatNumber } from '../lib/format.ts';
+import { interpolatedPosition } from '../lib/frames.ts';
 import { previewLabel, unitsFor } from '../lib/body-info.ts';
 import { analyzeProbe } from '../lib/orbit.ts';
-import { KIND_COLORS } from '../lib/palette.ts';
+import { KIND_COLORS, KIND_LABELS, kindName } from '../lib/palette.ts';
 import { pan, zoomAt } from '../lib/camera.ts';
 import { bodyAt } from '../lib/picking.ts';
 import { impulseCommand, spawnCommand, spawnProbe, TOOLS } from '../lib/slingshot.ts';
@@ -11,7 +22,8 @@ import { notify, selectBody, send } from '../services/session.ts';
 import { live, reframe } from '../state/live.ts';
 import { useUi } from '../state/ui.ts';
 
-const ZOOM_STEP = 1.15;
+/** Passo de zoom da roda: menor que o dos botões, porque um giro da roda gera vários eventos. */
+const WHEEL_ZOOM_STEP = 1.15;
 
 function drawSlingshotPreview(scene: Scene) {
   const gesture = live.gesture;
@@ -26,15 +38,24 @@ function drawSlingshotPreview(scene: Scene) {
   drawPreview(scene, probe, primary, elements, KIND_COLORS[tool.kind], label, gesture.end);
 }
 
+function followBody(now: number) {
+  const { followId } = useUi.getState();
+  const index = followId === null ? undefined : live.buffer.current?.indexById.get(followId);
+  if (index === undefined) return;
+  [live.camera.cx, live.camera.cy] = interpolatedPosition(live.buffer, index, now);
+}
+
 function drawScene(context: CanvasRenderingContext2D, now: number) {
+  followBody(now);
   const scene: Scene = { context, buffer: live.buffer, camera: live.camera, view: live.view, now };
-  const { trailsEnabled, selectedId } = useUi.getState();
+  const { trailsEnabled, selectedId, scenarioId } = useUi.getState();
   clearCanvas(scene);
   if (trailsEnabled) drawTrails(scene, live.trails, selectedId);
   drawBodies(scene);
   drawSelection(scene, live.analysis);
   drawSlingshotPreview(scene);
   drawGesture(scene, live.gesture);
+  drawScaleBar(scene, unitsFor(scenarioId).length);
 }
 
 function pointerPosition(event: PointerEvent<HTMLCanvasElement>): [number, number] {
@@ -80,6 +101,24 @@ function finishGesture(end: [number, number]) {
   }
 }
 
+/** Dica do corpo sob o ponteiro, em pixels do canvas. */
+interface Hover {
+  text: string;
+  x: number;
+  y: number;
+}
+
+function hoverAt(position: [number, number]): Hover | null {
+  const current = live.buffer.current;
+  if (!current) return null;
+  const index = bodyAt(live.buffer, live.camera, live.view, position[0], position[1], performance.now());
+  if (index < 0) return null;
+  const { frame } = current;
+  const units = unitsFor(useUi.getState().scenarioId);
+  const text = `${frame.ids[index]} · ${KIND_LABELS[kindName(frame.kinds[index])]} · ${formatNumber(frame.m[index])}${units.mass}`;
+  return { text, x: position[0], y: position[1] };
+}
+
 /**
  * Canvas do universo: desenha a 60 Hz a partir do estado vivo e transforma os gestos em comandos.
  *
@@ -89,6 +128,7 @@ export function UniverseCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const panFrom = useRef<[number, number] | null>(null);
   const toolId = useUi((state) => state.toolId);
+  const [hover, setHover] = useState<Hover | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -130,9 +170,11 @@ export function UniverseCanvas() {
   function onPointerMove(event: PointerEvent<HTMLCanvasElement>) {
     if (live.gesture) live.gesture.end = pointerPosition(event);
     if (panFrom.current) {
+      if (useUi.getState().followId !== null) useUi.getState().setFollow(null);
       pan(live.camera, event.clientX - panFrom.current[0], event.clientY - panFrom.current[1]);
       panFrom.current = [event.clientX, event.clientY];
     }
+    setHover(live.gesture || panFrom.current ? null : hoverAt(pointerPosition(event)));
   }
 
   function onPointerUp(event: PointerEvent<HTMLCanvasElement>) {
@@ -141,7 +183,7 @@ export function UniverseCanvas() {
   }
 
   function onWheel(event: WheelEvent<HTMLCanvasElement>) {
-    const factor = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+    const factor = event.deltaY < 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP;
     zoomAt(live.camera, live.view, factor, event.nativeEvent.offsetX, event.nativeEvent.offsetY);
   }
 
@@ -159,10 +201,25 @@ export function UniverseCanvas() {
           panFrom.current = null;
         }}
         onWheel={onWheel}
+        onPointerLeave={() => setHover(null)}
         onContextMenu={(event) => event.preventDefault()}
       />
+      {hover && (
+        <Paper
+          pos="absolute"
+          left={hover.x + 14}
+          top={hover.y + 14}
+          px={8}
+          py={4}
+          withBorder
+          shadow="sm"
+          style={{ pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 6 }}
+        >
+          <Text size="xs">{hover.text}</Text>
+        </Paper>
+      )}
       <Text pos="absolute" right={12} bottom={8} size="xs" c="dimmed" style={{ pointerEvents: 'none' }}>
-        Roda: zoom · botão direito ou do meio: mover · ?: ajuda e atalhos
+        Roda: zoom · botão direito ou do meio: mover · Ctrl K: buscar · ?: ajuda e atalhos
       </Text>
     </Box>
   );

@@ -1,6 +1,8 @@
 import { AppShell, Divider, ScrollArea, Stack } from '@mantine/core';
 import { useEffect } from 'react';
 import { BodyCard } from './components/BodyCard.tsx';
+import { BodySearch } from './components/BodySearch.tsx';
+import { CameraControls } from './components/CameraControls.tsx';
 import { HelpDialog } from './components/HelpDialog.tsx';
 import { Toolbar } from './components/Toolbar.tsx';
 import { DisplayPanel } from './components/DisplayPanel.tsx';
@@ -10,8 +12,8 @@ import { TopBar } from './components/TopBar.tsx';
 import { UniverseCanvas } from './components/UniverseCanvas.tsx';
 import { UniversePanel } from './components/UniversePanel.tsx';
 import { shortcutFor } from './lib/shortcuts.ts';
-import { publishSummary, removeSelected, selectBody, startSession } from './services/session.ts';
-import { live, reframe } from './state/live.ts';
+import { publishSummary, removeSelected, selectBody, startSession, toggleFollow } from './services/session.ts';
+import { live, reframe, zoomCenter } from './state/live.ts';
 import { useUi } from './state/ui.ts';
 
 /** Intervalo entre os resumos do estado vivo para os painéis React (5 por segundo). */
@@ -42,6 +44,12 @@ function onKeyDown(event: KeyboardEvent) {
       break;
     case 'help':
       ui.setHelpOpen(true);
+      break;
+    case 'follow':
+      toggleFollow();
+      break;
+    case 'zoom':
+      zoomCenter(action.factor);
       break;
   }
 }
@@ -79,9 +87,11 @@ export function App() {
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>
           <UniverseCanvas />
           <Toolbar />
+          <CameraControls />
           <BodyCard />
         </div>
         <HelpDialog />
+        <BodySearch />
       </AppShell.Main>
       <AppShell.Aside p="md">
         <EventsFeed />

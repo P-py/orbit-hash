@@ -118,3 +118,23 @@ export function selectBody(bodyId: string | null): void {
   refreshAnalysis();
   publishSummary(performance.now());
 }
+
+/** Liga ou desliga a câmera seguindo o corpo selecionado. */
+export function toggleFollow(): void {
+  const { selectedId, followId, setFollow } = useUi.getState();
+  if (selectedId === null) {
+    notify('Selecione um corpo para seguir');
+    return;
+  }
+  setFollow(followId === selectedId ? null : selectedId);
+}
+
+/** Seleciona um corpo e centraliza a câmera nele (busca). */
+export function focusBody(bodyId: string): void {
+  selectBody(bodyId);
+  const current = live.buffer.current;
+  const index = current?.indexById.get(bodyId);
+  if (!current || index === undefined) return;
+  live.camera.cx = current.frame.x[index];
+  live.camera.cy = current.frame.y[index];
+}

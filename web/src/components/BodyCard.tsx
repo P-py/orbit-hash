@@ -1,11 +1,12 @@
 import { Badge, Button, CloseButton, ColorSwatch, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
-import { IconTrash } from '@tabler/icons-react';
-import { removeSelected, selectBody } from '../services/session.ts';
+import { IconCurrentLocation, IconTrash } from '@tabler/icons-react';
+import { removeSelected, selectBody, toggleFollow } from '../services/session.ts';
 import { useUi } from '../state/ui.ts';
 
-/** Cartão do corpo selecionado, sobre o canto do canvas: dados, órbita prevista e botão de remover. */
+/** Cartão do corpo selecionado, sobre o canto do canvas: dados, órbita prevista e botões de seguir e remover. */
 export function BodyCard() {
   const card = useUi((state) => state.card);
+  const following = useUi((state) => state.followId !== null && state.followId === state.selectedId);
   if (!card) return null;
 
   return (
@@ -39,9 +40,19 @@ export function BodyCard() {
             {note}
           </Text>
         ))}
-        <Button size="xs" color="red" variant="light" leftSection={<IconTrash size={14} />} onClick={removeSelected}>
-          Remover corpo
-        </Button>
+        <Group grow gap="xs">
+          <Button
+            size="xs"
+            variant={following ? 'filled' : 'default'}
+            leftSection={<IconCurrentLocation size={14} />}
+            onClick={toggleFollow}
+          >
+            {following ? 'Seguindo' : 'Seguir'}
+          </Button>
+          <Button size="xs" color="red" variant="light" leftSection={<IconTrash size={14} />} onClick={removeSelected}>
+            Remover
+          </Button>
+        </Group>
       </Stack>
     </Paper>
   );

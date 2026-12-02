@@ -1,4 +1,5 @@
-import { type Camera, type Viewport, worldToScreen } from '../lib/camera.ts';
+import { type Camera, scaleBar, type Viewport, worldToScreen } from '../lib/camera.ts';
+import { formatNumber } from '../lib/format.ts';
 import { type FrameBuffer, interpolatedPosition } from '../lib/frames.ts';
 import { type BodyAnalysis, type BodyState, conicPoints, type OrbitalElements } from '../lib/orbit.ts';
 import { BACKGROUND, bodyColor, kindName, KIND_COLORS } from '../lib/palette.ts';
@@ -230,4 +231,23 @@ export function drawPreview(
   context.fillRect(x - 4, y - 13, width + 8, 18);
   context.fillStyle = ARROW_COLOR;
   context.fillText(label, x, y);
+}
+
+/** Barra de escala no canto inferior esquerdo, acima dos controles de câmera. */
+export function drawScaleBar(scene: Scene, lengthUnit: string): void {
+  const { context, camera, view } = scene;
+  const { length, px } = scaleBar(camera.scale, 140);
+  const x = 16;
+  const y = view.height - 60;
+  context.strokeStyle = ARROW_COLOR;
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(x, y - 5);
+  context.lineTo(x, y);
+  context.lineTo(x + px, y);
+  context.lineTo(x + px, y - 5);
+  context.stroke();
+  context.font = '12px system-ui, sans-serif';
+  context.fillStyle = ARROW_COLOR;
+  context.fillText(`${formatNumber(length)}${lengthUnit}`, x, y - 9);
 }
