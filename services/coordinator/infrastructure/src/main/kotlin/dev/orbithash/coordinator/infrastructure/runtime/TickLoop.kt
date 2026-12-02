@@ -23,14 +23,16 @@ import kotlin.time.TimeSource as KotlinTimeSource
  * Laço de ticks do coordenador, numa única corrotina: o único dono do universo durante os ticks.
  *
  * Ao iniciar, prepara o universo (checkpoint ou cenário padrão), tentando de novo enquanto o
- * scenario-service não responde. Depois executa ticks no ritmo alvo; se um tick demorar mais que o
- * período (worker lento), o próximo começa logo em seguida.
+ * scenario-service não responde, e só então chama [onUniverseReady] (que liga o consumo de comandos).
+ * Depois executa ticks no ritmo alvo; se um tick demorar mais que o período (worker lento), o próximo
+ * começa logo em seguida.
  */
 internal class TickLoop(
     private val runTick: RunTickUseCase,
     private val restore: RestoreUniverseUseCase,
     private val runtime: UniverseRuntime,
     private val period: Duration,
+    private val onUniverseReady: () -> Unit,
 ) : SmartLifecycle {
     private val log = LoggerFactory.getLogger(javaClass)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineName("laco-de-ticks"))
@@ -43,6 +45,7 @@ internal class TickLoop(
         job =
             scope.launch {
                 prepareUniverse()
+                onUniverseReady()
                 while (isActive) {
                     val started = KotlinTimeSource.Monotonic.markNow()
                     tickSafely()

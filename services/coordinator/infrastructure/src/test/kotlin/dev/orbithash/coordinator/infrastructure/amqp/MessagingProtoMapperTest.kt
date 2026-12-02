@@ -215,6 +215,11 @@ class MessagingProtoMapperTest {
                     CoordinatorEvent.UniverseRestored(7, 40),
                     DomainEvent.PayloadCase.RESTORED,
                 ),
+                Arguments.of(
+                    "universe.checkpoint-saved",
+                    CoordinatorEvent.CheckpointSaved(7, 12),
+                    DomainEvent.PayloadCase.CHECKPOINT_SAVED,
+                ),
             )
     }
 }

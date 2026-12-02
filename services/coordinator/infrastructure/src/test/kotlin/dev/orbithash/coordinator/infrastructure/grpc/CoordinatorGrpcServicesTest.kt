@@ -66,7 +66,7 @@ class CoordinatorGrpcServicesTest {
     private val controleGrpc =
         UniverseControlGrpcService(
             ControlUniverseUseCase(runtime, registro),
-            LoadScenarioUseCase(runtime, cenarios, CommandSequencer(), eventos, registro),
+            LoadScenarioUseCase(runtime, cenarios, CommandSequencer(), eventos, registro, mockk(relaxed = true)),
             InjectFaultUseCase(registro, mockk<WorkerControlPort>(relaxed = true)),
             ClusterViewQuery(registro, MetricsAccumulator()),
         )

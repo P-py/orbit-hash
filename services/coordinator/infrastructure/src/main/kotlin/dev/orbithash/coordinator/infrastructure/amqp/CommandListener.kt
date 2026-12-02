@@ -24,7 +24,7 @@ internal class CommandListener(
     private val log = LoggerFactory.getLogger(javaClass)
 
     /** Trata uma mensagem da fila de comandos. */
-    @RabbitListener(queues = [RabbitNames.COMMANDS_QUEUE], ackMode = "MANUAL")
+    @RabbitListener(id = LISTENER_ID, queues = [RabbitNames.COMMANDS_QUEUE], ackMode = "MANUAL", autoStartup = "false")
     fun onCommand(
         message: Message,
         channel: Channel,
@@ -62,5 +62,14 @@ internal class CommandListener(
         } catch (e: ShutdownSignalException) {
             log.warn("Canal fechado antes do ack do comando {}; o RabbitMQ vai entregá-lo de novo", command.commandId)
         }
+    }
+
+    /** Identificação do consumidor no registro do Spring AMQP. */
+    companion object {
+        /**
+         * Id do contêiner do consumidor. Ele não parte sozinho: o laço de ticks o liga depois de preparar o
+         * universo, para que os comandos que esperaram na fila recebam `seq` depois do último checkpoint.
+         */
+        const val LISTENER_ID = "comandos"
     }
 }

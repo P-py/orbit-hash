@@ -73,6 +73,12 @@ internal class AmqpEventPublisher(
                     event.bodyCount,
                 )
             is CoordinatorEvent.UniverseRestored -> log.info("Universo restaurado do tick {}", event.tick)
+            is CoordinatorEvent.CheckpointSaved ->
+                log.debug(
+                    "Checkpoint {} do tick {} gravado",
+                    event.checkpointId,
+                    event.tick,
+                )
             is CoordinatorEvent.CommandApplied -> Unit
         }
     }

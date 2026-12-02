@@ -1,5 +1,6 @@
 package dev.orbithash.coordinator.infrastructure.config
 
+import dev.orbithash.contracts.v1.CheckpointStoreGrpcKt
 import dev.orbithash.contracts.v1.ScenarioCatalogGrpcKt
 import dev.orbithash.coordinator.application.CoordinatorSettings
 import dev.orbithash.coordinator.application.command.CommandReceipts
@@ -29,7 +30,7 @@ import dev.orbithash.coordinator.infrastructure.amqp.AmqpPublisher
 import dev.orbithash.coordinator.infrastructure.amqp.AmqpStatePublisher
 import dev.orbithash.coordinator.infrastructure.amqp.CommandListener
 import dev.orbithash.coordinator.infrastructure.amqp.RabbitNames
-import dev.orbithash.coordinator.infrastructure.checkpoint.NoCheckpointAdapter
+import dev.orbithash.coordinator.infrastructure.grpc.GrpcCheckpointAdapter
 import dev.orbithash.coordinator.infrastructure.grpc.GrpcForceComputationAdapter
 import dev.orbithash.coordinator.infrastructure.grpc.GrpcScenarioAdapter
 import dev.orbithash.coordinator.infrastructure.grpc.GrpcWorkerControlAdapter
@@ -48,6 +49,7 @@ import org.springframework.amqp.core.FanoutExchange
 import org.springframework.amqp.core.Queue
 import org.springframework.amqp.core.TopicExchange
 import org.springframework.amqp.rabbit.core.RabbitTemplate
+import org.springframework.amqp.rabbit.listener.RabbitListenerEndpointRegistry
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -99,9 +101,15 @@ internal class CoordinatorConfig {
             settings.universeId,
         )
 
-    /** Armazenamento de checkpoints (vazio até a fase 8). */
+    /** Checkpoints no scenario-service, gravados em segundo plano. */
     @Bean
-    fun checkpointPort(): CheckpointPort = NoCheckpointAdapter()
+    fun checkpointPort(
+        channels: GrpcChannelFactory,
+        events: EventPublisherPort,
+    ) = GrpcCheckpointAdapter(
+        CheckpointStoreGrpcKt.CheckpointStoreCoroutineStub(channels.createChannel(SCENARIO_CHANNEL)),
+        events,
+    )
 
     /** Envio de mensagens ao RabbitMQ. */
     @Bean
@@ -190,8 +198,9 @@ internal class CoordinatorConfig {
         sequencer: CommandSequencer,
         events: EventPublisherPort,
         registry: WorkerRegistry,
+        checkpoints: CheckpointPort,
         settings: CoordinatorSettings,
-    ) = LoadScenarioUseCase(runtime, scenarios, sequencer, events, registry, settings)
+    ) = LoadScenarioUseCase(runtime, scenarios, sequencer, events, registry, checkpoints, settings)
 
     /** Preparação do universo na inicialização. */
     @Bean
@@ -234,14 +243,20 @@ internal class CoordinatorConfig {
         ClusterViewQuery(registry, metrics),
     )
 
-    /** Laço de ticks. */
+    /** Laço de ticks; liga o consumo de comandos quando o universo está pronto. */
     @Bean
     fun tickLoop(
         runTick: RunTickUseCase,
         restore: RestoreUniverseUseCase,
         runtime: UniverseRuntime,
+        listeners: RabbitListenerEndpointRegistry,
         properties: CoordinatorProperties,
-    ) = TickLoop(runTick, restore, runtime, (MILLIS_PER_SECOND / properties.targetTicksPerSecond).milliseconds)
+    ) = TickLoop(
+        runTick,
+        restore,
+        runtime,
+        (MILLIS_PER_SECOND / properties.targetTicksPerSecond).milliseconds,
+    ) { listeners.getListenerContainer(CommandListener.LISTENER_ID)?.start() }
 
     /** Varredura de workers sem heartbeat. */
     @Bean

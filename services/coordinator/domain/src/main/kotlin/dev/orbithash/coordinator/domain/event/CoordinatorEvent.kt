@@ -60,4 +60,10 @@ sealed interface CoordinatorEvent {
         override val tick: Long,
         val lostTicks: Long?,
     ) : CoordinatorEvent
+
+    /** Um checkpoint do universo foi gravado no scenario-service com o identificador [checkpointId]. */
+    data class CheckpointSaved(
+        override val tick: Long,
+        val checkpointId: Long,
+    ) : CoordinatorEvent
 }

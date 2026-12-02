@@ -2,6 +2,7 @@ package dev.orbithash.coordinator.infrastructure.amqp
 
 import dev.orbithash.contracts.v1.DomainEvent
 import dev.orbithash.contracts.v1.StateFrame
+import dev.orbithash.contracts.v1.checkpointSaved
 import dev.orbithash.contracts.v1.commandApplied
 import dev.orbithash.contracts.v1.domainEvent
 import dev.orbithash.contracts.v1.ringRebalanced
@@ -152,6 +153,9 @@ internal object MessagingProtoMapper {
                             lostTicks = event.lostTicks ?: 0
                         },
                     )
+            is CoordinatorEvent.CheckpointSaved ->
+                "universe.checkpoint-saved" to
+                    builder.setCheckpointSaved(checkpointSaved { checkpointId = event.checkpointId })
         }
     }
 

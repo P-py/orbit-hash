@@ -29,7 +29,7 @@ class UniverseControlUseCasesTest {
     private val eventos = EventosGravados()
     private val registro = WorkerRegistry()
     private val checkpoints = CheckpointsFalsos()
-    private val carregar = LoadScenarioUseCase(runtime, cenarios, sequenciador, eventos, registro)
+    private val carregar = LoadScenarioUseCase(runtime, cenarios, sequenciador, eventos, registro, checkpoints)
     private val restaurar = RestoreUniverseUseCase(runtime, checkpoints, sequenciador, eventos, registro, carregar)
     private val controle = ControlUniverseUseCase(runtime, registro)
 
@@ -48,6 +48,9 @@ class UniverseControlUseCasesTest {
             )
             assertEquals(4, runtime.withUniverse { it.lastCommandSeq })
             assertEquals(CoordinatorEvent.ScenarioLoaded(0, ScenarioId("figura-oito"), 3), eventos.eventos.single())
+            assertEquals(listOf(0L), checkpoints.ticksSalvos)
+            assertEquals(ScenarioId("figura-oito"), checkpoints.ultimo?.scenarioId)
+            assertEquals(4, checkpoints.ultimo?.lastCommandSeq)
         }
 
     @Test
@@ -71,6 +74,7 @@ class UniverseControlUseCasesTest {
             assertEquals(CoordinatorSettings().defaultScenario, cenarios.pedidos.single().first)
             assertEquals(5, status.bodyCount)
             assertEquals(CoordinatorEvent.ScenarioLoaded::class, eventos.eventos.single()::class)
+            assertEquals(listOf(0L), checkpoints.ticksSalvos)
         }
 
     @Test
