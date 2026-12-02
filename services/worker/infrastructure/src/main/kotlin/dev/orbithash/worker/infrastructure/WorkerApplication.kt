@@ -11,11 +11,7 @@ import org.springframework.boot.runApplication
 @SpringBootApplication
 internal class WorkerApplication
 
-/**
- * Ponto de entrada do processo: inicia o contexto Spring de [WorkerApplication].
- *
- * @param args argumentos de linha de comando repassados ao Spring Boot.
- */
+/** Ponto de entrada do processo: inicia o contexto Spring de [WorkerApplication]. */
 fun main(args: Array<String>) {
     runApplication<WorkerApplication>(*args)
 }

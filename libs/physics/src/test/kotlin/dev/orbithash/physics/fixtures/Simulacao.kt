@@ -11,7 +11,6 @@ import dev.orbithash.physics.VectorArrays
  * As acelerações iniciais são calculadas na criação, como o coordenador faz ao carregar um cenário.
  *
  * @property sistema corpos e velocidades, alterados a cada [passo].
- * @property params parâmetros físicos.
  */
 class Simulacao(
     val sistema: SistemaDeTeste,

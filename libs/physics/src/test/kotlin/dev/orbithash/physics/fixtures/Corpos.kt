@@ -14,21 +14,12 @@ private const val RAIO_PADRAO = 0.1
 /** Metade do lado do quadrado onde os corpos aleatórios são espalhados. */
 private const val MEIO_LADO = 10.0
 
-/** Faixa de massas dos corpos aleatórios. */
 private const val MASSA_MINIMA = 0.1
 private const val MASSA_MAXIMA = 1.0
 
-/** Maior componente de velocidade dos corpos aleatórios. */
 private const val VELOCIDADE_MAXIMA = 1.0
 
-/**
- * Cria um planeta válido para testes, com os atributos que não importam já preenchidos.
- *
- * @param id identificador do corpo.
- * @param mass massa.
- * @param position posição.
- * @param velocity velocidade.
- */
+/** Cria um planeta válido para testes, com os atributos que não importam já preenchidos. */
 fun umCorpo(
     id: String = "corpo-1",
     mass: Double = 1.0,
@@ -36,12 +27,7 @@ fun umCorpo(
     velocity: Vector2 = Vector2.ZERO,
 ): Body = Body(BodyId(id), BodyKind.PLANET, "Corpo $id", mass, RAIO_PADRAO, position, velocity, "teste")
 
-/**
- * Sistema de corpos em formato de arrays, pronto para o kernel e o integrador.
- *
- * @property bodies posições e massas.
- * @property velocities velocidades.
- */
+/** Sistema de corpos em formato de arrays, pronto para o kernel e o integrador. */
 class SistemaDeTeste(
     val bodies: BodyArrays,
     val velocities: VectorArrays,
@@ -50,7 +36,6 @@ class SistemaDeTeste(
 /**
  * Gera um sistema aleatório, mas reproduzível, com momento total diferente de zero.
  *
- * @param quantidade número de corpos.
  * @param semente semente do gerador; a mesma semente gera o mesmo sistema.
  */
 fun sistemaAleatorio(

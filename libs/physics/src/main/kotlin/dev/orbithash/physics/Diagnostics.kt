@@ -10,14 +10,11 @@ import kotlin.math.sqrt
  * usa o mesmo amortecimento ε do [GravityKernel], senão a energia total não se conservaria.
  */
 object Diagnostics {
-    /** Fator ½ da energia cinética. */
     private const val HALF = 0.5
 
     /**
      * Energia cinética total: `Σ ½ · mᵢ · |vᵢ|²`. Complexidade O(n).
      *
-     * @param bodies massas dos corpos (as posições não são usadas).
-     * @param velocities velocidades, na mesma ordem dos corpos.
      * @throws IllegalArgumentException se os tamanhos forem diferentes.
      */
     fun kineticEnergy(
@@ -37,9 +34,6 @@ object Diagnostics {
     /**
      * Energia potencial gravitacional com amortecimento: `−Σ_{i<j} G · mᵢ · mⱼ / √(rᵢⱼ² + ε²)`.
      * Complexidade O(n²).
-     *
-     * @param bodies posições e massas.
-     * @param params constante gravitacional e amortecimento ε.
      */
     fun potentialEnergy(
         bodies: BodyArrays,
@@ -60,8 +54,6 @@ object Diagnostics {
     /**
      * Momento linear total: `Σ mᵢ · vᵢ`. Complexidade O(n).
      *
-     * @param bodies massas dos corpos.
-     * @param velocities velocidades, na mesma ordem dos corpos.
      * @throws IllegalArgumentException se os tamanhos forem diferentes.
      */
     fun totalMomentum(
@@ -81,7 +73,6 @@ object Diagnostics {
     /**
      * Centro de massa: `Σ mᵢ · rᵢ / Σ mᵢ`. Complexidade O(n).
      *
-     * @param bodies posições e massas.
      * @throws IllegalArgumentException se não houver corpos.
      */
     fun centerOfMass(bodies: BodyArrays): Vector2 {

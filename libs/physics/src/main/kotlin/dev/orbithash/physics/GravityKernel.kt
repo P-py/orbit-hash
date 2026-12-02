@@ -28,9 +28,7 @@ object GravityKernel {
     /**
      * Calcula a aceleração dos corpos de índice [targets] considerando todos os corpos de [bodies].
      *
-     * @param bodies posições e massas de todos os corpos.
      * @param targets índices (em [bodies]) dos corpos cuja aceleração será calculada.
-     * @param params constante gravitacional e amortecimento.
      * @param out destino das acelerações: a posição `k` recebe a aceleração de `targets[k]`.
      * @throws IllegalArgumentException se [out] tiver menos posições que [targets].
      */

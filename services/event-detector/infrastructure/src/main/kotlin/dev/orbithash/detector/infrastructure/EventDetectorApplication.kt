@@ -11,11 +11,7 @@ import org.springframework.boot.runApplication
 @SpringBootApplication
 internal class EventDetectorApplication
 
-/**
- * Ponto de entrada do processo: inicia o contexto Spring de [EventDetectorApplication].
- *
- * @param args argumentos de linha de comando repassados ao Spring Boot.
- */
+/** Ponto de entrada do processo: inicia o contexto Spring de [EventDetectorApplication]. */
 fun main(args: Array<String>) {
     runApplication<EventDetectorApplication>(*args)
 }

@@ -11,8 +11,6 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * O estado é mutável por natureza (o relógio avança), mas fica encapsulado num [AtomicLong]:
  * a classe é segura para uso por várias threads, como nos testes de concorrência.
- *
- * @param initialMillis instante inicial do relógio, em milissegundos (padrão: 0).
  */
 class FixedTimeSource(
     initialMillis: Long = 0L,
@@ -25,7 +23,6 @@ class FixedTimeSource(
     /**
      * Avança o relógio.
      *
-     * @param millis quantos milissegundos avançar; zero é permitido e não muda o instante.
      * @throws IllegalArgumentException se [millis] for negativo, porque o tempo não volta.
      */
     fun advanceBy(millis: Long) {

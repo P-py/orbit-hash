@@ -9,9 +9,6 @@ package dev.orbithash.physics
  * Os arrays são mutáveis de propósito: o [LeapfrogIntegrator] atualiza as posições no próprio lugar.
  * Quem os compartilha entre threads deve garantir que só um escreve por vez.
  *
- * @property xs posições x.
- * @property ys posições y.
- * @property masses massas.
  * @throws IllegalArgumentException se os três arrays não tiverem o mesmo tamanho.
  */
 class BodyArrays(
@@ -25,15 +22,12 @@ class BodyArrays(
         }
     }
 
-    /** Quantidade de corpos. */
     val size: Int get() = xs.size
 
-    /** Fábricas de [BodyArrays]. */
     companion object {
         /**
          * Extrai posições e massas de uma lista de corpos, mantendo a ordem.
          *
-         * @param bodies corpos do universo.
          * @return arrays novos, independentes da lista.
          */
         fun of(bodies: List<Body>): BodyArrays =

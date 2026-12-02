@@ -11,11 +11,7 @@ import org.springframework.boot.runApplication
 @SpringBootApplication
 internal class GatewayApplication
 
-/**
- * Ponto de entrada do processo: inicia o contexto Spring de [GatewayApplication].
- *
- * @param args argumentos de linha de comando repassados ao Spring Boot.
- */
+/** Ponto de entrada do processo: inicia o contexto Spring de [GatewayApplication]. */
 fun main(args: Array<String>) {
     runApplication<GatewayApplication>(*args)
 }

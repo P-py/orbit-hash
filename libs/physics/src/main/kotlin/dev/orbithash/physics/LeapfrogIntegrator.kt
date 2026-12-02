@@ -20,14 +20,12 @@ package dev.orbithash.physics
  * As operações alteram os arrays no próprio lugar, sem alocar. Complexidade O(n) cada.
  */
 object LeapfrogIntegrator {
-    /** Fração do passo de tempo aplicada em cada meio *kick*. */
     private const val HALF = 0.5
 
     /**
      * Meio *kick*: soma `a · dt/2` a cada velocidade.
      *
      * @param velocities velocidades, atualizadas no próprio lugar.
-     * @param accelerations acelerações, na mesma ordem das velocidades.
      * @param dt passo de tempo completo do tick.
      * @throws IllegalArgumentException se os tamanhos forem diferentes.
      */
@@ -50,7 +48,6 @@ object LeapfrogIntegrator {
      * *Drift*: move cada corpo com a velocidade de meio passo, `x += v · dt`.
      *
      * @param bodies posições, atualizadas no próprio lugar (as massas não mudam).
-     * @param velocities velocidades de meio passo, na mesma ordem dos corpos.
      * @param dt passo de tempo completo do tick.
      * @throws IllegalArgumentException se os tamanhos forem diferentes.
      */

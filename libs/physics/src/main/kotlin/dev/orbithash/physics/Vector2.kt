@@ -8,9 +8,6 @@ import kotlin.math.sqrt
  * Usado na API do domínio (posição e velocidade de um [Body], momento, centro de massa). O laço
  * quente do cálculo de forças não usa [Vector2], para não alocar objetos: ele trabalha direto com
  * [BodyArrays] e [VectorArrays].
- *
- * @property x componente horizontal.
- * @property y componente vertical.
  */
 data class Vector2(
     val x: Double,
@@ -54,9 +51,7 @@ data class Vector2(
     /** Indica se as duas componentes são finitas (nem `NaN`, nem infinitas). */
     fun isFinite(): Boolean = x.isFinite() && y.isFinite()
 
-    /** Constantes de [Vector2]. */
     companion object {
-        /** Vetor nulo. */
         val ZERO: Vector2 = Vector2(0.0, 0.0)
     }
 }

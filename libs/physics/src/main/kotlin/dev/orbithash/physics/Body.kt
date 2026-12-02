@@ -10,11 +10,8 @@ import dev.orbithash.kernel.id.BodyId
  *
  * @property id identificador estável, usado pelo anel de hash consistente.
  * @property kind tipo do corpo (só afeta a exibição).
- * @property name nome exibido na interface.
  * @property mass massa, em unidades do cenário; positiva e finita.
  * @property radius raio didático, usado em colisões e no desenho; positivo e finito.
- * @property position posição; finita.
- * @property velocity velocidade; finita.
  * @property createdBy apelido do usuário que criou o corpo, ou `"cenario"`.
  * @throws IllegalArgumentException se alguma invariante for violada.
  */

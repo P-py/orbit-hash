@@ -1,7 +1,6 @@
 plugins { id("orbithash.coverage-aggregation") }
 
 dependencies {
-    // Todos os módulos com código próprio entram no relatório agregado.
     listOf(
         ":libs:shared-kernel",
         ":libs:physics",

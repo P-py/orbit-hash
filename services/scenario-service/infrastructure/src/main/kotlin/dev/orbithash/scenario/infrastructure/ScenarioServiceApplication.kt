@@ -11,11 +11,7 @@ import org.springframework.boot.runApplication
 @SpringBootApplication
 internal class ScenarioServiceApplication
 
-/**
- * Ponto de entrada do processo: inicia o contexto Spring de [ScenarioServiceApplication].
- *
- * @param args argumentos de linha de comando repassados ao Spring Boot.
- */
+/** Ponto de entrada do processo: inicia o contexto Spring de [ScenarioServiceApplication]. */
 fun main(args: Array<String>) {
     runApplication<ScenarioServiceApplication>(*args)
 }

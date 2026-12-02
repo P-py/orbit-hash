@@ -10,7 +10,6 @@ package dev.orbithash.kernel.id
  * O texto não pode ficar em branco: um campo de protobuf ausente chega como `""`, e essa validação
  * faz o erro de conversão aparecer na borda, e não longe dela.
  *
- * @property value texto do identificador, nunca em branco.
  * @throws IllegalArgumentException se [value] estiver em branco.
  */
 @JvmInline

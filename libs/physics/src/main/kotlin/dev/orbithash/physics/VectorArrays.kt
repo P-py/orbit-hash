@@ -8,8 +8,6 @@ package dev.orbithash.physics
  * vetor em [xs] e [ys]. Os arrays são mutáveis: o [GravityKernel] escreve as acelerações e o
  * [LeapfrogIntegrator] atualiza as velocidades no próprio lugar.
  *
- * @property xs componentes x.
- * @property ys componentes y.
  * @throws IllegalArgumentException se os dois arrays não tiverem o mesmo tamanho.
  */
 class VectorArrays(
@@ -20,16 +18,10 @@ class VectorArrays(
         require(ys.size == xs.size) { "Os arrays de vetores devem ter o mesmo tamanho: xs=${xs.size}, ys=${ys.size}" }
     }
 
-    /** Quantidade de vetores. */
     val size: Int get() = xs.size
 
-    /** Fábricas de [VectorArrays]. */
     companion object {
-        /**
-         * Cria [size] vetores nulos.
-         *
-         * @param size quantidade de vetores; zero ou positiva.
-         */
+        /** Cria [size] vetores nulos. */
         fun zeros(size: Int): VectorArrays = VectorArrays(DoubleArray(size), DoubleArray(size))
     }
 }
