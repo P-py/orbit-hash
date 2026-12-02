@@ -47,8 +47,66 @@ export interface ErrorMessage {
   message: string;
 }
 
+/** Situação de um worker no registro do coordenador. */
+export type WorkerStatus = 'ALIVE' | 'DEAD';
+
+/**
+ * Worker no painel do cluster.
+ *
+ * @property lastComputeMs tempo de cálculo no último tick, sem o atraso injetado.
+ * @property colorIndex índice estável de cor (0..7), na ordem de registro.
+ */
+export interface WorkerView {
+  workerId: string;
+  address: string;
+  status: WorkerStatus;
+  assignedBodies: number;
+  lastComputeMs: number;
+  artificialDelayMs: number;
+  colorIndex: number;
+}
+
+/** Nó virtual do anel de hash, com ângulo normalizado em [0, 1). */
+export interface RingPoint {
+  workerId: string;
+  angle: number;
+}
+
+/** Workers e anel de hash (`GET /api/cluster`). */
+export interface ClusterView {
+  workers: WorkerView[];
+  ring: RingPoint[];
+  virtualNodesPerWorker: number;
+}
+
+/** Visão do cluster difundida quando ela muda e a cada 5 s. */
+export interface ClusterMessage extends ClusterView {
+  type: 'cluster';
+}
+
+/**
+ * Métricas do último segundo de simulação.
+ *
+ * @property avgOverheadMs média de `tick − maior tempo de cálculo`: o custo de coordenar.
+ * @property computeMsByWorker tempo médio de cálculo de cada worker, sem o atraso injetado.
+ */
+export interface MetricsMessage {
+  type: 'metrics';
+  ticksPerSecond: number;
+  avgTickMs: number;
+  avgOverheadMs: number;
+  computeMsByWorker: Record<string, number>;
+}
+
 /** Mensagem recebida do gateway; tipos que a interface ainda não trata chegam como `unknown`. */
-export type ServerMessage = StateFrame | WelcomeMessage | EventMessage | ErrorMessage | { type: 'unknown' };
+export type ServerMessage =
+  | StateFrame
+  | WelcomeMessage
+  | EventMessage
+  | ErrorMessage
+  | ClusterMessage
+  | MetricsMessage
+  | { type: 'unknown' };
 
 /** Tipo de corpo aceito no comando `spawn`. */
 export type SpawnKind = 'STAR' | 'PLANET' | 'ASTEROID' | 'BLACK_HOLE';
@@ -60,12 +118,12 @@ export type ClientMessage =
   | { type: 'impulse'; bodyId: string; dvx: number; dvy: number }
   | { type: 'remove'; bodyId: string };
 
-const KNOWN_TYPES = new Set(['state', 'welcome', 'event', 'error']);
+const KNOWN_TYPES = new Set(['state', 'welcome', 'event', 'error', 'cluster', 'metrics']);
 
 /**
  * Interpreta o texto de uma mensagem do gateway.
  *
- * @returns a mensagem, `{type: 'unknown'}` para tipos ainda não tratados (`cluster`, `metrics`…), ou
+ * @returns a mensagem, `{type: 'unknown'}` para tipos ainda não tratados (como `coordinator`), ou
  *   `null` se o texto não é um objeto JSON com `type`.
  */
 export function parseServerMessage(text: string): ServerMessage | null {
@@ -106,4 +164,14 @@ export interface ScenarioSummary {
 export interface GatewayInfo {
   gatewayId: string;
   connectedSessions: number;
+}
+
+/**
+ * Resultado de `POST /api/chaos/workers/{id}/delay|crash`.
+ *
+ * @property message texto em português, também quando nada foi aplicado.
+ */
+export interface FaultResult {
+  applied: boolean;
+  message: string;
 }

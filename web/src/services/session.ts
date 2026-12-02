@@ -1,5 +1,6 @@
 import { notifications } from '@mantine/notifications';
-import type { ClientMessage, ServerMessage, StateFrame } from '../contract/messages.ts';
+import type { ClientMessage, ClusterView, ServerMessage, StateFrame } from '../contract/messages.ts';
+import { getJson } from '../lib/api.ts';
 import { describeBody, unitsFor } from '../lib/body-info.ts';
 import { describeEvent } from '../lib/events.ts';
 import { acceptFrame } from '../lib/frames.ts';
@@ -60,18 +61,35 @@ function onFrame(frame: StateFrame) {
   if (!live.framed) reframe();
 }
 
+/** Busca a visão do cluster ao conectar, sem esperar a próxima difusão (até 5 s). */
+function loadClusterView() {
+  getJson<ClusterView>('/api/cluster')
+    .then((view) => useUi.getState().setClusterView(view, performance.now()))
+    .catch(() => notify('Não foi possível carregar a visão do cluster', 'orange'));
+}
+
 function onMessage(message: ServerMessage) {
   const ui = useUi.getState();
   switch (message.type) {
     case 'welcome':
       ui.setConnection('aberta', message.gatewayId);
       sendHello();
+      loadClusterView();
+      break;
+    case 'cluster':
+      ui.setClusterView(message, performance.now());
+      break;
+    case 'metrics':
+      ui.setMetrics(message);
       break;
     case 'state':
       onFrame(message);
       break;
     case 'event':
       ui.addEvent(message, describeEvent(message));
+      if (message.key === 'cluster.worker-left') {
+        ui.recordDeparture(String(message.data.workerId), String(message.data.reason ?? ''), performance.now());
+      }
       if (message.key === 'universe.scenario-loaded') {
         ui.select(null);
         ui.setScenario(String(message.data.scenarioId));

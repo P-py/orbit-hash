@@ -1,4 +1,5 @@
 import type { EventMessage } from '../contract/messages.ts';
+import { departureReason } from './cluster.ts';
 
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
 
@@ -23,7 +24,7 @@ export function describeEvent(event: EventMessage): EventLine {
     case 'cluster.worker-joined':
       return { icon: '➕', text: `${s('workerId')} entrou no anel`, muted: false };
     case 'cluster.worker-left':
-      return { icon: '➖', text: `${s('workerId')} saiu (${s('reason')})`, muted: false };
+      return { icon: '➖', text: `${s('workerId')} saiu (${departureReason(s('reason'))})`, muted: false };
     case 'cluster.rebalanced':
       return {
         icon: '⚖️',

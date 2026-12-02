@@ -2,8 +2,10 @@ import { AppShell, Divider, ScrollArea, Stack } from '@mantine/core';
 import { useEffect } from 'react';
 import { BodyCard } from './components/BodyCard.tsx';
 import { BodySearch } from './components/BodySearch.tsx';
+import { ClusterPanel } from './components/ClusterPanel.tsx';
 import { CameraControls } from './components/CameraControls.tsx';
 import { HelpDialog } from './components/HelpDialog.tsx';
+import { PanelSection } from './components/PanelSection.tsx';
 import { Toolbar } from './components/Toolbar.tsx';
 import { DisplayPanel } from './components/DisplayPanel.tsx';
 import { EventsFeed } from './components/EventsFeed.tsx';
@@ -77,7 +79,7 @@ export function App() {
     <AppShell
       header={{ height: 52 }}
       navbar={{ width: 250, breakpoint: 0, collapsed: { desktop: !navbarOpen, mobile: !navbarOpen } }}
-      aside={{ width: 320, breakpoint: 0, collapsed: { desktop: !asideOpen, mobile: !asideOpen } }}
+      aside={{ width: 360, breakpoint: 0, collapsed: { desktop: !asideOpen, mobile: !asideOpen } }}
     >
       <AppShell.Header>
         <TopBar />
@@ -104,7 +106,17 @@ export function App() {
         <BodySearch />
       </AppShell.Main>
       <AppShell.Aside p="md">
-        <EventsFeed />
+        <Stack gap="md" h="100%">
+          <ScrollArea.Autosize mah="60%" type="auto" offsetScrollbars>
+            <PanelSection section="cluster" title="Cluster">
+              <ClusterPanel />
+            </PanelSection>
+          </ScrollArea.Autosize>
+          <Divider />
+          <div style={{ flex: 1, minHeight: 0 }}>
+            <EventsFeed />
+          </div>
+        </Stack>
       </AppShell.Aside>
     </AppShell>
   );

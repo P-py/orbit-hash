@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { EventMessage, RunState } from '../contract/messages.ts';
+import type { ClusterView, EventMessage, MetricsMessage, RunState } from '../contract/messages.ts';
 import type { BodyDescription } from '../lib/body-info.ts';
+import { type ClusterState, applyView, emptyCluster, recordDeparture } from '../lib/cluster.ts';
 import type { EventFilter, EventLine } from '../lib/events.ts';
 import type { ToolId } from '../lib/slingshot.ts';
 
@@ -33,12 +34,17 @@ export interface FeedItem {
   line: EventLine;
 }
 
+/** Seções recolhíveis do painel direito. */
+export type AsideSection = 'cluster' | 'metrics';
+
 /**
  * Estado da interface que os componentes React exibem.
  *
  * @property slider posição do slider de massa, de 0 a 1.
  * @property followId corpo que a câmera acompanha; só o selecionado pode ser seguido.
  * @property card conteúdo do cartão do corpo selecionado, recalculado algumas vezes por segundo.
+ * @property metrics métricas do último segundo, ou `null` antes da primeira.
+ * @property sections seções abertas do painel direito.
  */
 export interface UiState {
   connection: ConnectionStatus;
@@ -58,6 +64,9 @@ export interface UiState {
   asideOpen: boolean;
   feedFilter: EventFilter;
   mineOnly: boolean;
+  cluster: ClusterState;
+  metrics: MetricsMessage | null;
+  sections: Record<AsideSection, boolean>;
   setConnection: (connection: ConnectionStatus, gatewayId?: string) => void;
   setNickname: (nickname: string) => void;
   setTool: (toolId: ToolId) => void;
@@ -72,12 +81,26 @@ export interface UiState {
   toggleNavbar: () => void;
   toggleAside: () => void;
   setFeedFilter: (filter: EventFilter, mineOnly: boolean) => void;
+  setClusterView: (view: ClusterView, now: number) => void;
+  recordDeparture: (workerId: string, reason: string, now: number) => void;
+  setMetrics: (metrics: MetricsMessage) => void;
+  toggleSection: (section: AsideSection) => void;
 }
 
 let nextEventId = 1;
 
 /** Campos guardados no navegador entre visitas. */
-const PERSISTED = ['nickname', 'toolId', 'slider', 'trailsEnabled', 'navbarOpen', 'asideOpen', 'feedFilter', 'mineOnly'] as const;
+const PERSISTED = [
+  'nickname',
+  'toolId',
+  'slider',
+  'trailsEnabled',
+  'navbarOpen',
+  'asideOpen',
+  'feedFilter',
+  'mineOnly',
+  'sections',
+] as const;
 
 /** Store da interface (Zustand); as preferências ficam no `localStorage` (chave `orbithash.ui`). */
 export const useUi = create<UiState>()(persist((set) => ({
@@ -98,6 +121,9 @@ export const useUi = create<UiState>()(persist((set) => ({
   asideOpen: true,
   feedFilter: 'all',
   mineOnly: false,
+  cluster: emptyCluster(),
+  metrics: null,
+  sections: { cluster: true, metrics: true },
   setConnection: (connection, gatewayId) => set((state) => ({ connection, gatewayId: gatewayId ?? state.gatewayId })),
   setNickname: (nickname) => set({ nickname }),
   setTool: (toolId) => set({ toolId }),
@@ -120,6 +146,11 @@ export const useUi = create<UiState>()(persist((set) => ({
   toggleNavbar: () => set((state) => ({ navbarOpen: !state.navbarOpen })),
   toggleAside: () => set((state) => ({ asideOpen: !state.asideOpen })),
   setFeedFilter: (feedFilter, mineOnly) => set({ feedFilter, mineOnly }),
+  setClusterView: (view, now) => set((state) => ({ cluster: applyView(state.cluster, view, now) })),
+  recordDeparture: (workerId, reason, now) =>
+    set((state) => ({ cluster: recordDeparture(state.cluster, workerId, reason, now) })),
+  setMetrics: (metrics) => set({ metrics }),
+  toggleSection: (section) => set((state) => ({ sections: { ...state.sections, [section]: !state.sections[section] } })),
 }), {
   name: 'orbithash.ui',
   storage: createJSONStorage(() => localStorage),

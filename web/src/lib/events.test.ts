@@ -24,7 +24,8 @@ describe('feed de eventos', () => {
 
   it.each([
     ['cluster.worker-joined', { workerId: 'w1' }, 'w1 entrou no anel'],
-    ['cluster.worker-left', { workerId: 'w1', reason: 'prazo' }, 'w1 saiu (prazo)'],
+    ['cluster.worker-left', { workerId: 'w1', reason: 'heartbeat expirado' }, 'w1 saiu (heartbeat expirado)'],
+    ['cluster.worker-left', { workerId: 'w2', reason: 'falha em ComputeForces: DEADLINE_EXCEEDED' }, 'w2 saiu (prazo de cálculo estourado)'],
     ['universe.scenario-loaded', { scenarioId: 'vazio', bodyCount: 0 }, 'cenário vazio carregado (0 corpos)'],
     ['universe.restored', { restoredTick: 100, lostTicks: 3 }, 'restaurado do tick 100 (3 ticks perdidos)'],
     ['universe.checkpoint-saved', { checkpointId: 9 }, 'checkpoint 9 salvo'],
