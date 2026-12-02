@@ -1,0 +1,114 @@
+syntax = "proto3";
+package orbithash.v1;
+
+import "google/protobuf/empty.proto";
+import "orbithash/v1/common.proto";
+
+option java_multiple_files = true;
+option java_package = "dev.orbithash.contracts.v1";
+
+// Pertencimento dos workers ao cluster.
+service WorkerRegistry {
+  // Registra (ou registra de novo, após reinício) um worker e o coloca no anel.
+  rpc Register(RegisterWorkerRequest) returns (RegisterWorkerResponse);
+  // Sinal periódico de vida; a resposta diz se o coordenador ainda conhece o worker.
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  // Saída voluntária do worker no desligamento limpo.
+  rpc Deregister(DeregisterRequest) returns (google.protobuf.Empty);
+}
+
+// Dados de registro de um worker.
+message RegisterWorkerRequest {
+  string worker_id = 1;
+  string host = 2;
+  int32 port = 3;
+  string incarnation = 4;   // UUID gerado a cada inicialização do processo
+  int32 cpu_cores = 5;
+}
+
+// Resultado do registro e intervalo de heartbeat esperado.
+message RegisterWorkerResponse {
+  bool accepted = 1;
+  int32 heartbeat_interval_ms = 2;
+}
+
+// Heartbeat de um worker, identificado pelo id e pela incarnation.
+message HeartbeatRequest {
+  string worker_id = 1;
+  string incarnation = 2;
+}
+
+// Resposta ao heartbeat.
+message HeartbeatResponse {
+  bool known = 1;   // false => o worker deve chamar Register novamente
+}
+
+// Pedido de saída voluntária de um worker.
+message DeregisterRequest {
+  string worker_id = 1;
+  string incarnation = 2;
+}
+
+// Controle do universo (usado pelos gateways).
+service UniverseControl {
+  // Substitui o universo atual por um cenário gerado pelo scenario-service.
+  rpc LoadScenario(LoadScenarioRequest) returns (UniverseStatus);
+  // Pausa o laço de ticks.
+  rpc Pause(google.protobuf.Empty) returns (UniverseStatus);
+  // Retoma o laço de ticks.
+  rpc Resume(google.protobuf.Empty) returns (UniverseStatus);
+  // Retorna a situação atual do universo.
+  rpc GetStatus(google.protobuf.Empty) returns (UniverseStatus);
+  // Retorna os workers e o anel de hash.
+  rpc GetClusterView(google.protobuf.Empty) returns (ClusterView);
+  // Injeta uma falha (atraso ou queda) num worker.
+  rpc InjectFault(InjectFaultRequest) returns (InjectFaultResponse);
+  // Inicia um benchmark; recusado se já houver outro em andamento.
+  rpc RunBenchmark(RunBenchmarkRequest) returns (RunBenchmarkResponse);
+}
+
+// Cenário a carregar, com tamanho e semente opcionais.
+message LoadScenarioRequest {
+  string scenario_id = 1;
+  int32 body_count = 2;   // 0 = padrão do cenário
+  int64 seed = 3;         // 0 = semente padrão
+}
+
+// Situação do universo exibida na interface.
+message UniverseStatus {
+  string universe_id = 1;
+  string scenario_id = 2;
+  int64 tick = 3;
+  double sim_time = 4;
+  int32 body_count = 5;
+  RunState state = 6;
+  int32 active_workers = 7;
+}
+
+// Falha a injetar num worker: atraso artificial ou queda.
+message InjectFaultRequest {
+  string worker_id = 1;
+  oneof fault {
+    int32 delay_ms = 2;
+    bool crash = 3;
+  }
+}
+
+// Resultado da injeção de falha.
+message InjectFaultResponse {
+  bool applied = 1;
+  string message = 2;
+}
+
+// Parâmetros de um benchmark.
+message RunBenchmarkRequest {
+  int32 body_count = 1;
+  int32 ticks = 2;
+  string label = 3;
+}
+
+// Resposta ao pedido de benchmark.
+message RunBenchmarkResponse {
+  bool accepted = 1;     // false se já houver benchmark em andamento
+  string benchmark_id = 2;
+}

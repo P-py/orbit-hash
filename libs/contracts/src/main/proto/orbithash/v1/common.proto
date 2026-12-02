@@ -1,0 +1,92 @@
+syntax = "proto3";
+package orbithash.v1;
+
+option java_multiple_files = true;
+option java_package = "dev.orbithash.contracts.v1";
+
+// Vetor bidimensional em unidades do cenário.
+message Vec2 {
+  double x = 1;
+  double y = 2;
+}
+
+// Tipo de corpo celeste.
+enum BodyKind {
+  BODY_KIND_UNSPECIFIED = 0;
+  STAR = 1;
+  PLANET = 2;
+  MOON = 3;
+  ASTEROID = 4;
+  BLACK_HOLE = 5;
+}
+
+// Corpo celeste completo (usado em snapshots e checkpoints).
+message Body {
+  string id = 1;
+  BodyKind kind = 2;
+  string name = 3;
+  double mass = 4;
+  double radius = 5;
+  Vec2 position = 6;
+  Vec2 velocity = 7;
+  string created_by = 8;   // apelido do usuário ou "cenario"
+}
+
+// Parâmetros físicos do universo.
+message PhysicsParams {
+  double g = 1;
+  double dt = 2;
+  double softening = 3;
+  double escape_radius = 4;
+}
+
+// Estado completo do universo (checkpoint e geração de cenário).
+message UniverseSnapshot {
+  string universe_id = 1;
+  string scenario_id = 2;
+  int64 tick = 3;
+  double sim_time = 4;
+  PhysicsParams params = 5;
+  repeated Body bodies = 6;
+  int64 last_command_seq = 7;
+}
+
+// Situação do laço de ticks do coordenador.
+enum RunState {
+  RUN_STATE_UNSPECIFIED = 0;
+  RUNNING = 1;
+  PAUSED = 2;
+  WAITING_FOR_WORKERS = 3;   // nenhum worker vivo: o universo não avança
+  BENCHMARKING = 4;          // benchmark em andamento: ticks sem pausa e sem difusão
+}
+
+// Situação de um worker no registro do coordenador.
+enum WorkerStatus {
+  WORKER_STATUS_UNSPECIFIED = 0;
+  ALIVE = 1;
+  DEAD = 2;
+}
+
+// Visão de um worker para a interface.
+message WorkerView {
+  string worker_id = 1;
+  string address = 2;
+  WorkerStatus status = 3;
+  int32 assigned_bodies = 4;
+  double last_compute_ms = 5;
+  int32 artificial_delay_ms = 6;
+  int32 color_index = 7;   // índice estável de cor (0..7) atribuído na ordem de registro
+}
+
+// Ponto (nó virtual) do anel de hash, com ângulo normalizado em [0, 1).
+message RingPoint {
+  string worker_id = 1;
+  double angle = 2;
+}
+
+// Visão completa do cluster.
+message ClusterView {
+  repeated WorkerView workers = 1;
+  repeated RingPoint ring = 2;
+  int32 virtual_nodes_per_worker = 3;
+}

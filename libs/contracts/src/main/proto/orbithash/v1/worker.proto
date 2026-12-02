@@ -1,0 +1,43 @@
+syntax = "proto3";
+package orbithash.v1;
+
+import "google/protobuf/empty.proto";
+import "orbithash/v1/common.proto";
+
+option java_multiple_files = true;
+option java_package = "dev.orbithash.contracts.v1";
+
+// Cálculo de forças gravitacionais: a etapa distribuída do tick.
+service ForceCalculator {
+  // Calcula as acelerações dos corpos em target_indices considerando todos os corpos.
+  rpc ComputeForces(ComputeForcesRequest) returns (ComputeForcesResponse);
+  // Define um atraso artificial (0..3000 ms) aplicado antes de cada cálculo.
+  rpc SetArtificialDelay(SetArtificialDelayRequest) returns (google.protobuf.Empty);
+  // Encerra o processo do worker após responder (injeção de falha).
+  rpc Crash(google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+
+// Pedido de cálculo de um tick: posições e massas de todos os corpos e a fatia deste worker.
+message ComputeForcesRequest {
+  int64 tick = 1;
+  PhysicsParams params = 2;
+  repeated double xs = 3;          // posições x de TODOS os corpos (índice = posição no universo)
+  repeated double ys = 4;
+  repeated double masses = 5;
+  repeated int32 target_indices = 6;   // corpos sob responsabilidade deste worker
+}
+
+// Acelerações calculadas para a fatia pedida, na mesma ordem de target_indices.
+message ComputeForcesResponse {
+  int64 tick = 1;
+  string worker_id = 2;
+  repeated int32 target_indices = 3;
+  repeated double ax = 4;          // mesma ordem de target_indices
+  repeated double ay = 5;
+  int64 compute_nanos = 6;         // tempo de cálculo puro, sem o atraso artificial
+}
+
+// Novo atraso artificial do worker.
+message SetArtificialDelayRequest {
+  int32 delay_ms = 1;
+}
