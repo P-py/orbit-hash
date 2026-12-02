@@ -1,12 +1,11 @@
-import { Radio, Slider, Stack, Text, Title } from '@mantine/core';
-import { massFor, toolHelp, type ToolId, TOOLS } from '../lib/slingshot.ts';
+import { Slider, Stack, Text, Title } from '@mantine/core';
+import { massFor, toolHelp, TOOLS } from '../lib/slingshot.ts';
 import { useUi } from '../state/ui.ts';
 
-/** Ferramentas, slider de massa (escala logarítmica, relativa à estrela principal) e ajuda. */
+/** Ferramenta atual: nome, slider de massa (escala logarítmica, relativa à estrela principal) e ajuda. */
 export function ToolPanel() {
   const toolId = useUi((state) => state.toolId);
   const slider = useUi((state) => state.slider);
-  const setTool = useUi((state) => state.setTool);
   const setSlider = useUi((state) => state.setSlider);
   const range = TOOLS[toolId].massRange;
   const relative = range ? massFor(range, slider, 1) : null;
@@ -14,16 +13,10 @@ export function ToolPanel() {
   return (
     <Stack gap="xs">
       <Title order={6} c="dimmed" tt="uppercase">
-        Ferramentas
+        Ferramenta
       </Title>
-      <Radio.Group value={toolId} onChange={(value) => setTool(value as ToolId)}>
-        <Stack gap={6}>
-          {(Object.keys(TOOLS) as ToolId[]).map((id) => (
-            <Radio key={id} value={id} label={TOOLS[id].label} />
-          ))}
-        </Stack>
-      </Radio.Group>
-      <Text size="sm" c="dimmed" mt="xs">
+      <Text fw={600}>{TOOLS[toolId].label}</Text>
+      <Text size="sm" c="dimmed">
         Massa
       </Text>
       <Slider

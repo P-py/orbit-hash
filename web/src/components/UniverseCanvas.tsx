@@ -145,8 +145,7 @@ export function UniverseCanvas() {
         onContextMenu={(event) => event.preventDefault()}
       />
       <Text pos="absolute" right={12} bottom={8} size="xs" c="dimmed" style={{ pointerEvents: 'none' }}>
-        Botão esquerdo: ferramenta · roda: zoom · botão direito ou do meio: mover · F: reenquadrar · Delete: remover o
-        selecionado
+        Roda: zoom · botão direito ou do meio: mover · ?: ajuda e atalhos
       </Text>
     </Box>
   );

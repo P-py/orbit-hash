@@ -9,7 +9,7 @@ export function BodyCard() {
   if (!card) return null;
 
   return (
-    <Paper pos="absolute" top={12} left={12} w={320} p="sm" withBorder shadow="md" style={{ zIndex: 10 }}>
+    <Paper pos="absolute" top={64} left={12} w={320} p="sm" withBorder shadow="md" style={{ zIndex: 10 }}>
       <Stack gap="xs">
         <Group gap="xs" wrap="nowrap">
           <ColorSwatch color={card.color} size={14} />

@@ -49,6 +49,7 @@ export interface UiState {
   summary: FrameSummary | null;
   card: BodyDescription | null;
   events: FeedItem[];
+  helpOpen: boolean;
   setConnection: (connection: ConnectionStatus, gatewayId?: string) => void;
   setNickname: (nickname: string) => void;
   setTool: (toolId: ToolId) => void;
@@ -58,6 +59,7 @@ export interface UiState {
   setScenario: (scenarioId: string) => void;
   setSummary: (summary: FrameSummary | null, card: BodyDescription | null) => void;
   addEvent: (event: EventMessage, line: EventLine) => void;
+  setHelpOpen: (open: boolean) => void;
 }
 
 let nextEventId = 1;
@@ -79,6 +81,7 @@ export const useUi = create<UiState>()((set) => ({
   summary: null,
   card: null,
   events: [],
+  helpOpen: false,
   setConnection: (connection, gatewayId) => set((state) => ({ connection, gatewayId: gatewayId ?? state.gatewayId })),
   setNickname: (nickname) => {
     localStorage.setItem(NICKNAME_KEY, nickname);
@@ -94,4 +97,5 @@ export const useUi = create<UiState>()((set) => ({
     set((state) => ({
       events: [{ id: nextEventId++, receivedAt: new Date(), event, line }, ...state.events].slice(0, MAX_EVENTS),
     })),
+  setHelpOpen: (helpOpen) => set({ helpOpen }),
 }));

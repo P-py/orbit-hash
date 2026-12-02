@@ -1,0 +1,58 @@
+import { type ToolId, TOOLS } from './slingshot.ts';
+
+/** Ação disparada por uma tecla. */
+export type ShortcutAction =
+  | { type: 'tool'; toolId: ToolId }
+  | { type: 'reframe' }
+  | { type: 'remove' }
+  | { type: 'cancel' }
+  | { type: 'help' };
+
+/** Teclas modificadoras pressionadas junto. */
+export interface Modifiers {
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+}
+
+const TOOL_BY_KEY = new Map((Object.keys(TOOLS) as ToolId[]).map((id) => [TOOLS[id].shortcut.toLowerCase(), id]));
+
+/**
+ * Ação da tecla `key` (`KeyboardEvent.key`).
+ *
+ * @returns `null` para teclas sem atalho e para combinações com Ctrl, Cmd ou Alt, que ficam para o
+ *   navegador.
+ */
+export function shortcutFor(key: string, modifiers: Modifiers): ShortcutAction | null {
+  if (modifiers.ctrlKey || modifiers.metaKey || modifiers.altKey) return null;
+  const toolId = TOOL_BY_KEY.get(key.toLowerCase());
+  if (toolId) return { type: 'tool', toolId };
+  switch (key) {
+    case 'f':
+    case 'F':
+      return { type: 'reframe' };
+    case 'Delete':
+      return { type: 'remove' };
+    case 'Escape':
+      return { type: 'cancel' };
+    case '?':
+      return { type: 'help' };
+    default:
+      return null;
+  }
+}
+
+/** Linha da tabela de atalhos da ajuda. */
+export interface ShortcutHelp {
+  keys: string[];
+  description: string;
+}
+
+/** Atalhos de teclado, na ordem da janela de ajuda. */
+export const SHORTCUT_HELP: ShortcutHelp[] = [
+  ...(Object.keys(TOOLS) as ToolId[]).map((id) => ({ keys: [TOOLS[id].shortcut], description: `Ferramenta ${TOOLS[id].label}` })),
+  { keys: ['F'], description: 'Enquadrar todos os corpos' },
+  { keys: ['Delete'], description: 'Remover o corpo selecionado' },
+  { keys: ['Esc'], description: 'Cancelar o gesto e fechar o cartão do corpo' },
+  { keys: ['?'], description: 'Abrir esta ajuda' },
+];
