@@ -20,15 +20,17 @@ internal data class WorkerIdentity(
         /**
          * Identidade da máquina atual.
          *
+         * @param workerId sobrescreve o identificador (por padrão, `worker-<hostname>`).
          * @param advertisedHost sobrescreve o endereço anunciado (por padrão, o IP do contêiner).
          */
         fun detect(
+            workerId: String?,
             advertisedHost: String?,
             port: Int,
         ): WorkerIdentity {
             val local = InetAddress.getLocalHost()
             return WorkerIdentity(
-                workerId = "worker-${local.hostName}",
+                workerId = workerId?.takeIf { it.isNotBlank() } ?: "worker-${local.hostName}",
                 incarnation = UUID.randomUUID().toString(),
                 advertisedHost = advertisedHost?.takeIf { it.isNotBlank() } ?: local.hostAddress,
                 port = port,
