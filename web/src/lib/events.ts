@@ -27,9 +27,7 @@ export function describeEvent(event: EventMessage): EventLine {
     case 'universe.scenario-loaded':
       return { icon: '🌌', text: `cenário ${s('scenarioId')} carregado (${s('bodyCount')} corpos)`, muted: false };
     case 'universe.restored':
-      return { icon: '♻️', text: `restaurado do tick ${s('restoredTick')} (${s('lostTicks')} ticks perdidos)`, muted: false };
-    case 'universe.checkpoint-saved':
-      return { icon: '💾', text: `checkpoint ${s('checkpointId')} salvo`, muted: true };
+      return { icon: '♻️', text: `restaurado do tick ${s('restoredTick')}`, muted: false };
     case 'universe.collision':
       return { icon: '💥', text: `colisão: ${s('bodyA')} e ${s('bodyB')}`, muted: false };
     case 'universe.escape':
@@ -39,6 +37,11 @@ export function describeEvent(event: EventMessage): EventLine {
     default:
       return { icon: '•', text: event.key, muted: true };
   }
+}
+
+/** Diz se o evento entra no feed: os checkpoints saem a cada ~3 s e aparecem só na barra superior. */
+export function showsInFeed(key: string): boolean {
+  return key !== 'universe.checkpoint-saved';
 }
 
 /** Filtro do feed por categoria de evento. */

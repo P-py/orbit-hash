@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { BodyCard } from './components/BodyCard.tsx';
 import { BodySearch } from './components/BodySearch.tsx';
 import { ClusterPanel } from './components/ClusterPanel.tsx';
+import { CoordinatorNotice } from './components/CoordinatorNotice.tsx';
 import { CameraControls } from './components/CameraControls.tsx';
 import { HelpDialog } from './components/HelpDialog.tsx';
 import { MetricsChart } from './components/MetricsChart.tsx';
@@ -103,6 +104,7 @@ export function App() {
           <Toolbar />
           <CameraControls />
           <BodyCard />
+          <CoordinatorNotice />
         </div>
         <HelpDialog />
         <BodySearch />

@@ -98,6 +98,12 @@ export interface MetricsMessage {
   computeMsByWorker: Record<string, number>;
 }
 
+/** O coordenador parou de publicar quadros há mais de 2 s (`available: false`) ou voltou. */
+export interface CoordinatorMessage {
+  type: 'coordinator';
+  available: boolean;
+}
+
 /** Mensagem recebida do gateway; tipos que a interface ainda não trata chegam como `unknown`. */
 export type ServerMessage =
   | StateFrame
@@ -106,6 +112,7 @@ export type ServerMessage =
   | ErrorMessage
   | ClusterMessage
   | MetricsMessage
+  | CoordinatorMessage
   | { type: 'unknown' };
 
 /** Tipo de corpo aceito no comando `spawn`. */
@@ -118,12 +125,12 @@ export type ClientMessage =
   | { type: 'impulse'; bodyId: string; dvx: number; dvy: number }
   | { type: 'remove'; bodyId: string };
 
-const KNOWN_TYPES = new Set(['state', 'welcome', 'event', 'error', 'cluster', 'metrics']);
+const KNOWN_TYPES = new Set(['state', 'welcome', 'event', 'error', 'cluster', 'metrics', 'coordinator']);
 
 /**
  * Interpreta o texto de uma mensagem do gateway.
  *
- * @returns a mensagem, `{type: 'unknown'}` para tipos ainda não tratados (como `coordinator`), ou
+ * @returns a mensagem, `{type: 'unknown'}` para tipos que a interface não conhece, ou
  *   `null` se o texto não é um objeto JSON com `type`.
  */
 export function parseServerMessage(text: string): ServerMessage | null {

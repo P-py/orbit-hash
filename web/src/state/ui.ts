@@ -48,6 +48,8 @@ export type AsideSection = 'cluster' | 'metrics';
  * @property series ticks por segundo e eventos de cluster dos últimos 60 s, para o gráfico.
  * @property lastRebalance texto do último rebalanceamento e o instante em que chegou.
  * @property sections seções abertas do painel direito.
+ * @property coordinatorAvailable `false` enquanto o gateway avisa que o coordenador parou de publicar.
+ * @property lastCheckpointTick tick do último checkpoint gravado (ou restaurado) visto nesta sessão.
  */
 export interface UiState {
   connection: ConnectionStatus;
@@ -73,6 +75,8 @@ export interface UiState {
   series: MetricsSeries;
   lastRebalance: { text: string; at: number } | null;
   sections: Record<AsideSection, boolean>;
+  coordinatorAvailable: boolean;
+  lastCheckpointTick: number | null;
   setConnection: (connection: ConnectionStatus, gatewayId?: string) => void;
   setNickname: (nickname: string) => void;
   setTool: (toolId: ToolId) => void;
@@ -94,6 +98,8 @@ export interface UiState {
   markClusterEvent: (kind: MarkKind, now: number) => void;
   setRebalance: (text: string, now: number) => void;
   toggleSection: (section: AsideSection) => void;
+  setCoordinatorAvailable: (available: boolean) => void;
+  setLastCheckpoint: (tick: number) => void;
 }
 
 let nextEventId = 1;
@@ -137,6 +143,8 @@ export const useUi = create<UiState>()(persist((set) => ({
   series: emptySeries(),
   lastRebalance: null,
   sections: { cluster: true, metrics: true },
+  coordinatorAvailable: true,
+  lastCheckpointTick: null,
   setConnection: (connection, gatewayId) => set((state) => ({ connection, gatewayId: gatewayId ?? state.gatewayId })),
   setNickname: (nickname) => set({ nickname }),
   setTool: (toolId) => set({ toolId }),
@@ -167,6 +175,8 @@ export const useUi = create<UiState>()(persist((set) => ({
   markClusterEvent: (kind, now) => set((state) => ({ series: addMark(state.series, now, kind) })),
   setRebalance: (text, now) => set({ lastRebalance: { text, at: now } }),
   toggleSection: (section) => set((state) => ({ sections: { ...state.sections, [section]: !state.sections[section] } })),
+  setCoordinatorAvailable: (coordinatorAvailable) => set({ coordinatorAvailable }),
+  setLastCheckpoint: (lastCheckpointTick) => set({ lastCheckpointTick }),
 }), {
   name: 'orbithash.ui',
   storage: createJSONStorage(() => localStorage),

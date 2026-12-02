@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventMessage } from '../contract/messages.ts';
-import { describeEvent, eventCategory, matchesFilter } from './events.ts';
+import { describeEvent, eventCategory, matchesFilter, showsInFeed } from './events.ts';
 
 function event(key: string, data: Record<string, unknown>): EventMessage {
   return { type: 'event', key, tick: 1, data };
@@ -27,8 +27,7 @@ describe('feed de eventos', () => {
     ['cluster.worker-left', { workerId: 'w1', reason: 'heartbeat expirado' }, 'w1 saiu (heartbeat expirado)'],
     ['cluster.worker-left', { workerId: 'w2', reason: 'falha em ComputeForces: DEADLINE_EXCEEDED' }, 'w2 saiu (prazo de cálculo estourado)'],
     ['universe.scenario-loaded', { scenarioId: 'vazio', bodyCount: 0 }, 'cenário vazio carregado (0 corpos)'],
-    ['universe.restored', { restoredTick: 100, lostTicks: 3 }, 'restaurado do tick 100 (3 ticks perdidos)'],
-    ['universe.checkpoint-saved', { checkpointId: 9 }, 'checkpoint 9 salvo'],
+    ['universe.restored', { restoredTick: 100, lostTicks: 0 }, 'restaurado do tick 100'],
     ['universe.collision', { bodyA: 'a', bodyB: 'b' }, 'colisão: a e b'],
     ['universe.escape', { bodyId: 'a' }, 'a escapou do sistema'],
     ['universe.orbit', { bodyId: 'a', orbitNumber: 2 }, 'a completou a órbita 2'],
@@ -58,5 +57,13 @@ describe('filtro do feed', () => {
 
   it('deve mostrar só os comandos do próprio apelido quando pedido', () => {
     expect([meu, alheio, saida].filter((e) => matchesFilter(e, 'all', true, 'Ana'))).toEqual([meu]);
+  });
+});
+
+describe('showsInFeed', () => {
+  it('deve deixar só os checkpoints fora do feed', () => {
+    expect(showsInFeed('universe.checkpoint-saved')).toBe(false);
+    expect(showsInFeed('universe.restored')).toBe(true);
+    expect(showsInFeed('cluster.worker-left')).toBe(true);
   });
 });

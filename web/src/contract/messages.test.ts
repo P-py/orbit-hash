@@ -5,7 +5,8 @@ describe('parseServerMessage', () => {
   it('deve aceitar os tipos tratados e marcar os demais como desconhecidos', () => {
     expect(parseServerMessage('{"type":"error","message":"devagar"}')).toEqual({ type: 'error', message: 'devagar' });
     expect(parseServerMessage('{"type":"metrics","ticksPerSecond":30}')).toEqual({ type: 'metrics', ticksPerSecond: 30 });
-    expect(parseServerMessage('{"type":"coordinator","available":false}')).toEqual({ type: 'unknown' });
+    expect(parseServerMessage('{"type":"coordinator","available":false}')).toEqual({ type: 'coordinator', available: false });
+    expect(parseServerMessage('{"type":"teleporte"}')).toEqual({ type: 'unknown' });
   });
 
   it('deve recusar texto que não é um objeto JSON com type', () => {

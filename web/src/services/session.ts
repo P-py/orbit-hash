@@ -2,7 +2,7 @@ import { notifications } from '@mantine/notifications';
 import type { ClientMessage, ClusterView, EventMessage, ServerMessage, StateFrame } from '../contract/messages.ts';
 import { getJson } from '../lib/api.ts';
 import { describeBody, unitsFor } from '../lib/body-info.ts';
-import { describeEvent } from '../lib/events.ts';
+import { describeEvent, showsInFeed } from '../lib/events.ts';
 import { acceptFrame } from '../lib/frames.ts';
 import { analyzeBody } from '../lib/orbit.ts';
 import { rebalanceText } from '../lib/ring.ts';
@@ -87,11 +87,28 @@ function onClusterEvent(event: EventMessage) {
   }
 }
 
+function onUniverseEvent(event: EventMessage) {
+  const ui = useUi.getState();
+  switch (event.key) {
+    case 'universe.checkpoint-saved':
+      ui.setLastCheckpoint(event.tick);
+      break;
+    case 'universe.restored':
+      ui.setLastCheckpoint(Number(event.data.restoredTick));
+      break;
+    case 'universe.scenario-loaded':
+      ui.select(null);
+      ui.setScenario(String(event.data.scenarioId));
+      break;
+  }
+}
+
 function onMessage(message: ServerMessage) {
   const ui = useUi.getState();
   switch (message.type) {
     case 'welcome':
       ui.setConnection('aberta', message.gatewayId);
+      ui.setCoordinatorAvailable(true);
       sendHello();
       loadClusterView();
       break;
@@ -101,16 +118,16 @@ function onMessage(message: ServerMessage) {
     case 'metrics':
       ui.setMetrics(message, performance.now());
       break;
+    case 'coordinator':
+      ui.setCoordinatorAvailable(message.available);
+      break;
     case 'state':
       onFrame(message);
       break;
     case 'event':
-      ui.addEvent(message, describeEvent(message));
+      if (showsInFeed(message.key)) ui.addEvent(message, describeEvent(message));
       onClusterEvent(message);
-      if (message.key === 'universe.scenario-loaded') {
-        ui.select(null);
-        ui.setScenario(String(message.data.scenarioId));
-      }
+      onUniverseEvent(message);
       break;
     case 'error':
       notify(message.message, 'orange');

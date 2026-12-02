@@ -79,17 +79,25 @@ function PanelToggle({ side }: { side: 'left' | 'right' }) {
 }
 
 /**
- * Barra superior: painéis, conexão, situação do universo, tick, tempo simulado e ritmo, corpos, pessoas
- * conectadas ao gateway e apelido.
+ * Barra superior: painéis, conexão, situação do universo, tick, tempo simulado e ritmo, corpos, último
+ * checkpoint, pessoas conectadas ao gateway e apelido.
  */
 export function TopBar() {
   const connection = useUi((state) => state.connection);
   const gatewayId = useUi((state) => state.gatewayId);
   const summary = useUi((state) => state.summary);
+  const lastCheckpointTick = useUi((state) => state.lastCheckpointTick);
   const units = unitsFor(useUi((state) => state.scenarioId));
   const sessions = useConnectedSessions();
   const open = connection === 'aberta';
-  const stateLabel = summary === null ? 'aguardando quadros' : summary.runState === null ? 'sem quadros recentes' : RUN_STATE_LABELS[summary.runState];
+  const coordinatorAvailable = useUi((state) => state.coordinatorAvailable);
+  const stateLabel = !coordinatorAvailable
+    ? 'coordenador indisponível'
+    : summary === null
+      ? 'aguardando quadros'
+      : summary.runState === null
+        ? 'sem quadros recentes'
+        : RUN_STATE_LABELS[summary.runState];
 
   return (
     <Group h="100%" px="md" gap="lg" wrap="nowrap">
@@ -115,6 +123,11 @@ export function TopBar() {
       <Text size="sm" c="dimmed">
         <Text span c="bright" ff="monospace">{summary ? integer.format(summary.bodyCount) : '—'}</Text> corpos
       </Text>
+      <Tooltip label="Último checkpoint gravado: após uma queda, o universo volta deste tick" withArrow>
+        <Text size="sm" c="dimmed">
+          💾 tick <Text span c="bright" ff="monospace">{lastCheckpointTick === null ? '—' : integer.format(lastCheckpointTick)}</Text>
+        </Text>
+      </Tooltip>
       <Group ml="auto" gap="md" wrap="nowrap">
         <Tooltip label="Pessoas conectadas a este gateway" withArrow>
           <Badge variant="default" leftSection={<IconUsers size={12} />}>
