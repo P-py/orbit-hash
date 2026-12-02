@@ -19,3 +19,7 @@ indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
+
+# O Windows PowerShell 5.1 lê UTF-8 sem BOM como ANSI e corrompe os acentos.
+[*.ps1]
+charset = utf-8-bom
