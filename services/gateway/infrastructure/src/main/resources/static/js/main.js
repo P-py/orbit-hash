@@ -7,6 +7,7 @@ import { createToolController, TOOLS } from './tools.js';
 import { createEventsFeed } from './events-feed.js';
 import { analyzeBody } from './orbit.js';
 import { createBodyPanel, describeBody, unitsFor } from './body-panel.js';
+import { createUniverseControls } from './universe-controls.js';
 import { drawSelection } from './selection.js';
 
 const ZOOM_STEP = 1.15;
@@ -23,7 +24,8 @@ const TOOL_HELP = {
   SELECT: 'Clique num corpo para ver as informações e a órbita prevista. Esc fecha.',
   PUSH: 'Clique num corpo e arraste: a seta é o empurrão (variação de velocidade).',
   SPAWN: 'Pressione onde o corpo vai nascer e arraste: a seta é a velocidade inicial. ' +
-    'Cem pixels de seta dão a velocidade de uma órbita circular naquele ponto.',
+    'Cem pixels de seta dão a velocidade de uma órbita circular naquele ponto ' +
+    '(sem estrela, cem pixels por unidade de tempo).',
 };
 
 const canvas = document.getElementById('universe');
@@ -61,7 +63,8 @@ function reframe() {
   if (!store.current) return;
   const { width, height } = size();
   const { frame } = store.current;
-  fit(camera, frame.x, frame.y, frame.m, width, height);
+  if (frame.ids.length === 0) Object.assign(camera, createCamera());
+  else fit(camera, frame.x, frame.y, frame.m, width, height);
 }
 
 function notify(text) {
@@ -80,7 +83,12 @@ function sendHello() {
   if (nickname) send({ type: 'hello', nickname });
 }
 
-const panel = createBodyPanel(document.getElementById('body-card'), () => select(null));
+function removeSelected() {
+  if (selectedId === null) return;
+  send({ type: 'remove', bodyId: selectedId });
+}
+
+const panel = createBodyPanel(document.getElementById('body-card'), () => select(null), removeSelected);
 
 function refreshSelection() {
   const index = selectedId === null || !store.current ? undefined : store.current.indexById.get(selectedId);
@@ -99,14 +107,18 @@ function select(bodyId) {
   refreshSelection();
 }
 
-function loadUnits() {
-  fetch('/api/universe/status')
-    .then((response) => (response.ok ? response.json() : null))
-    .then((status) => {
-      units = unitsFor(status?.scenarioId ?? null);
-    })
-    .catch(() => {});
-}
+const controls = createUniverseControls({
+  picker: document.getElementById('scenario'),
+  description: document.getElementById('scenario-description'),
+  loadButton: document.getElementById('load-scenario'),
+  restartButton: document.getElementById('restart'),
+  pauseButton: document.getElementById('pause'),
+  notify,
+  confirm: (question) => window.confirm(question),
+  onScenario: (scenarioId) => {
+    units = unitsFor(scenarioId);
+  },
+});
 
 const tools = createToolController({ store, camera, size, send, notify, select });
 
@@ -123,6 +135,12 @@ function onMessage(message) {
     store.gatewayId = message.gatewayId;
     sendHello();
   } else if (message.type === 'state') {
+    // O tick só volta quando o universo foi trocado (cenário carregado ou reiniciado): o quadro anterior
+    // é de outro universo e não serve para interpolar, e a câmera precisa reenquadrar o novo.
+    if (store.current && message.tick < store.current.frame.tick) {
+      store.current = null;
+      framed = false;
+    }
     acceptFrame(store, message, performance.now());
     recordFrame(trails, message);
     refreshSelection();
@@ -134,7 +152,8 @@ function onMessage(message) {
     feed.add(message);
     if (message.key === 'universe.scenario-loaded') {
       clearTrails(trails);
-      units = unitsFor(message.data.scenarioId);
+      select(null);
+      controls.setScenario(message.data.scenarioId);
     }
   } else if (message.type === 'error') {
     notify(message.message);
@@ -154,6 +173,7 @@ function updateTopbar(now) {
   if (!current) return;
   const stale = now - current.receivedAt > STALE_AFTER_MS;
   const frame = current.frame;
+  controls.setRunState(stale ? null : frame.state);
   document.getElementById('state').textContent = stale ? 'sem quadros recentes' : (STATE_LABELS[frame.state] ?? frame.state);
   document.getElementById('tick').textContent = number.format(frame.tick);
   document.getElementById('sim-time').textContent = decimal.format(frame.simTime);
@@ -209,8 +229,9 @@ canvas.addEventListener('pointercancel', () => {
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
 window.addEventListener('keydown', (event) => {
-  if (event.target === nicknameInput) return;
+  if (event.target.matches('input:not([type=radio]):not([type=checkbox]):not([type=range]), select')) return;
   if (event.key === 'f' || event.key === 'F') reframe();
+  if (event.key === 'Delete') removeSelected();
   if (event.key === 'Escape') {
     tools.cancel();
     select(null);
@@ -242,7 +263,7 @@ window.addEventListener('resize', resize);
 nicknameInput.value = localStorage.getItem(NICKNAME_KEY) || `Visitante ${Math.floor(100 + Math.random() * 900)}`;
 tools.state.slider = Number(massInput.value) / Number(massInput.max);
 updateToolPanel();
-loadUnits();
+controls.refresh();
 resize();
 const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
 connection = connect({ url: `${scheme}://${location.host}/ws`, onMessage, onStatus });

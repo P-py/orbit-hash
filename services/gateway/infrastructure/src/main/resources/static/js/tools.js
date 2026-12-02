@@ -128,12 +128,18 @@ export function createToolController({ store, camera, size, send, notify, select
     return MIN_DISTANCE_PX / camera.scale;
   }
 
+  // Sem corpo de referência (universo vazio) não há velocidade circular: a seta de referência passa a
+  // valer percorrer o próprio comprimento na tela em 1 unidade de tempo.
+  function screenSpeed() {
+    return REFERENCE_DRAG_PX / camera.scale;
+  }
+
   function spawn(drag, end) {
     const { frame } = store.current;
     const reference = referenceBody(frame);
     const { width, height } = size();
     const [x, y] = screenToWorld(camera, drag.start[0], drag.start[1], width, height);
-    const speed = reference ? referenceSpeed(frame.g, reference, x, y, minDistance()) : 0;
+    const speed = reference ? referenceSpeed(frame.g, reference, x, y, minDistance()) : screenSpeed();
     const [vx, vy] = dragVelocity(drag.start, end, speed);
     const tool = TOOLS[state.toolId];
     const mass = massFor(tool, state.slider, reference ? reference.m : 1);
@@ -180,7 +186,9 @@ export function createToolController({ store, camera, size, send, notify, select
       }
       const { frame } = store.current;
       const reference = referenceBody(frame);
-      const speed = reference ? referenceSpeed(frame.g, reference, frame.x[index], frame.y[index], minDistance()) : 1;
+      const speed = reference
+        ? referenceSpeed(frame.g, reference, frame.x[index], frame.y[index], minDistance())
+        : screenSpeed();
       state.drag = { start: [sx, sy], end: [sx, sy], bodyId: frame.ids[index], speed };
       return true;
     },

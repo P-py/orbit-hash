@@ -87,16 +87,19 @@ export function describeBody(frame, analysis, units) {
 /**
  * Cartão de informações do corpo selecionado, sobre o canvas.
  *
- * @param {HTMLElement} card elemento do cartão, com `[data-title]`, `[data-swatch]`, `dl` e `[data-notes]`.
+ * @param {HTMLElement} card elemento do cartão, com `[data-title]`, `[data-swatch]`, `dl`, `[data-notes]` e os
+ *   botões `[data-close]` e `[data-remove]`.
  * @param {() => void} onClose chamado quando o usuário fecha o cartão.
+ * @param {() => void} onRemove chamado quando o usuário pede para remover o corpo.
  * @returns {{ show: (description: object) => void, hide: () => void }} controle do cartão.
  */
-export function createBodyPanel(card, onClose) {
+export function createBodyPanel(card, onClose, onRemove) {
   const title = card.querySelector('[data-title]');
   const swatch = card.querySelector('[data-swatch]');
   const list = card.querySelector('dl');
   const notes = card.querySelector('[data-notes]');
-  card.querySelector('button').addEventListener('click', onClose);
+  card.querySelector('[data-close]').addEventListener('click', onClose);
+  card.querySelector('[data-remove]').addEventListener('click', onRemove);
   return {
     show(description) {
       title.textContent = description.title;

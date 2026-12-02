@@ -18,6 +18,14 @@
   </header>
   <div class="layout">
     <aside class="sidebar">
+      <h2>Universo</h2>
+      <select id="scenario" aria-label="Cenário"></select>
+      <p class="help" id="scenario-description"></p>
+      <div class="buttons">
+        <button type="button" id="load-scenario">Carregar</button>
+        <button type="button" id="restart">Reiniciar</button>
+      </div>
+      <button type="button" id="pause" disabled>Pausar</button>
       <h2>Ferramentas</h2>
       <fieldset class="tools" id="tools">
         <label><input type="radio" name="tool" value="SELECT" checked> Selecionar</label>
@@ -41,13 +49,14 @@
         <header>
           <span class="swatch" data-swatch></span>
           <strong data-title></strong>
-          <button type="button" aria-label="Fechar">✕</button>
+          <button type="button" class="close" aria-label="Fechar" data-close>✕</button>
         </header>
         <dl></dl>
         <div class="help" data-notes></div>
+        <button type="button" class="danger" data-remove>Remover corpo</button>
       </section>
       <p class="notice" id="notice" role="status"></p>
-      <p class="hint">Botão esquerdo: ferramenta · roda: zoom · botão direito ou do meio: mover · F: reenquadrar</p>
+      <p class="hint">Botão esquerdo: ferramenta · roda: zoom · botão direito ou do meio: mover · F: reenquadrar · Delete: remover o selecionado</p>
     </main>
     <aside class="sidebar right">
       <h2>Eventos</h2>
