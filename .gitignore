@@ -10,6 +10,7 @@ out/
 __pycache__/
 presentation/media/
 presentation/slides/
+presentation/dist/
 *.log
 .env
 web/node_modules/
